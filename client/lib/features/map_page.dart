@@ -30,6 +30,8 @@ class MapPage extends StatelessWidget {
     required this.onTasks,
     this.spriteAsset = AppAssets.siegeLion,
     this.spriteLabel = '攻城狮',
+    this.secondaryLabel,
+    this.onSecondary,
   });
 
   /// 当前模拟位置，如「校园南门」
@@ -63,6 +65,10 @@ class MapPage extends StatelessWidget {
 
   /// 精灵名，用于气泡文字。
   final String spriteLabel;
+
+  /// 面板上的第二个按钮（例如「演示遭遇：攻城狮」）；为 null 时不显示。
+  final String? secondaryLabel;
+  final VoidCallback? onSecondary;
 
   @override
   Widget build(BuildContext context) {
@@ -480,6 +486,13 @@ class MapPage extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.base * 4),
 
+          if (secondaryLabel != null && onSecondary != null) ...[
+            OutlinedButton(
+              onPressed: onSecondary,
+              child: Text(secondaryLabel!),
+            ),
+            const SizedBox(height: 8),
+          ],
           PrimaryButton(
             label: label,
             icon: icon,
