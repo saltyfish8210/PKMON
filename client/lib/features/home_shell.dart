@@ -73,11 +73,14 @@ class _HomeShellState extends State<HomeShell> {
   String? _studyTaskId;
   String? _studyStatus;
   String? _studySpawnId;
+
   int _studyEffective = 0;
   int _studyRequired = 0;
   bool _studyOutside = false;
   bool _studyBusy = false;
   bool _studyCaptured = false;
+  String? _spawnId;
+  String _spawnSpecies = 'study_spirit';
 
   StudyApi? get _studyApi =>
       widget.accountClient == null ? null : HttpStudyApi(widget.accountClient!);
@@ -229,7 +232,11 @@ class _HomeShellState extends State<HomeShell> {
             _studyStatus = r.status;
             _studyEffective = r.effectiveSeconds;
             _studyRequired = r.requiredSeconds;
-            _studySpawnId = r.spawnId ?? _studySpawnId;
+            if (r.spawnId != null) {
+              _studySpawnId = r.spawnId;
+              _spawnId = r.spawnId;
+              _spawnSpecies = 'study_spirit';
+            }
           });
         } catch (_) {
           // 单条样本失败不影响后续上报
@@ -253,6 +260,33 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
+  /// 同一账号下的第二种模拟：用开发遭遇接口直接生成「攻城狮」，与自习路径共用账号收藏。
+  Future<void> _startDevEncounter() async {
+    final client = widget.accountClient;
+    if (client == null || _studyBusy) return;
+    setState(() => _studyBusy = true);
+    try {
+      await _endStudyOnMap();
+      final data = await client.post('/dev/spawns', body: <String, dynamic>{
+        'regionId': _studyRegion,
+        'speciesId': 'siege_lion',
+      });
+      final id = (data['spawnId'] ?? data['id']) as String?;
+      if (!mounted) return;
+      setState(() {
+        _spawnId = id;
+        _spawnSpecies = 'siege_lion';
+        _studyBusy = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _studyBusy = false;
+        _error = '生成演示遭遇失败：$e';
+      });
+    }
+  }
+
   Future<void> _endStudyOnMap() async {
     final api = _studyApi;
     final id = _studyTaskId;
@@ -266,6 +300,7 @@ class _HomeShellState extends State<HomeShell> {
       _studyTaskId = null;
       _studyStatus = null;
       _studySpawnId = null;
+      _spawnId = null;
       _studyEffective = 0;
       _studyRequired = 0;
     });
@@ -279,7 +314,7 @@ class _HomeShellState extends State<HomeShell> {
   /// 遭遇生成后进入答题（真实接口）。
   Future<void> _openStudyChallenge() async {
     final client = widget.accountClient;
-    final spawn = _studySpawnId;
+    final spawn = _spawnId ?? _studySpawnId;
     if (client == null || spawn == null) return;
     final controller = CaptureController(
       captureApi: HttpCaptureApi(client),
@@ -296,6 +331,7 @@ class _HomeShellState extends State<HomeShell> {
     );
     if (!mounted) return;
     await _endStudyOnMap();
+    if (mounted) setState(() => _spawnId = null);
     await _refreshStudyCollection();
   }
 
@@ -479,19 +515,26 @@ class _HomeShellState extends State<HomeShell> {
                       MapPage(
                         locationLabel:
                             _studyTaskId == null ? _location.label : '图书馆入口',
-                        nearby: _studyTaskId == null
-                            ? _nearby
-                            : _studySpawnId != null,
+                        nearby: _spawnId != null ||
+                            (_studyTaskId == null && _nearby),
                         captured: _studyTaskId == null ? _captured : _studyCaptured,
                         taskRunning: _studyTaskId == null ? _task : true,
                         actionEnabled: !_busy && _ready,
                         collected: _collected,
                         totalSpecies: _totalSpecies,
                         helloText: _hello,
-                        spriteAsset: _studyTaskId == null
+                        spriteAsset: _spawnSpecies == 'siege_lion'
                             ? AppAssets.siegeLion
                             : AppAssets.spiritPlaceholder,
-                        spriteLabel: _studyTaskId == null ? '攻城狮' : '自习精灵',
+                        spriteLabel: _spawnSpecies == 'siege_lion'
+                            ? '攻城狮'
+                            : '自习精灵',
+                        secondaryLabel: widget.accountClient == null
+                            ? null
+                            : '演示遭遇：直接生成攻城狮',
+                        onSecondary: widget.accountClient == null
+                            ? null
+                            : _startDevEncounter,
                         onExplore: _studyTaskId == null
                             ? (_studyApi == null ? _explore : _startStudyOnMap)
                             : _startStudyOnMap,
