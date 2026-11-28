@@ -84,4 +84,24 @@ public final class CaptureDtos {
     public record CollectionSummaryResponse(int collectedSpeciesCount, int totalSpeciesCount,
                                             int captureCount) {
     }
+
+    // ---- 口径统一（胡豪 11/30）：图鉴 / 背包与 summary 同源计算，账号收藏记录是唯一来源 ----
+
+    /** 图鉴条目：同一物种的收录次数。 */
+    public record DexEntry(String speciesId, String speciesName, int captureCount) {
+    }
+
+    /** 图鉴响应：collectedSpeciesCount 与 summary.collectedSpeciesCount 必须相等。 */
+    public record DexResponse(int collectedSpeciesCount, int totalSpeciesCount,
+                              List<DexEntry> entries) {
+    }
+
+    /** 背包条目：一条收录记录即一条背包物品。 */
+    public record BagItem(String captureRecordId, String spawnId, String speciesId,
+                          String speciesName, Instant capturedAt) {
+    }
+
+    /** 背包响应：captureCount 与 summary.captureCount 必须相等。 */
+    public record BagResponse(int captureCount, List<BagItem> items) {
+    }
 }
