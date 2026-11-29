@@ -45,6 +45,7 @@ class StudyController extends ChangeNotifier {
   TaskSnapshot? _task;
   String? _error;
   bool _listening = false, _simulated = true, _closed = false, _busy = false;
+  bool _recovering = false;
   int _epoch = 0;
   Future<void> _request = Future.value();
   String? _startKey, _endKey;
@@ -94,11 +95,17 @@ class StudyController extends ChangeNotifier {
         _errors = provider.errors.listen((e) {
           if (_closed || epoch != _epoch) return;
           _error = e.message;
-          _listening = false;
+          _recovering = e.code == 'RECOVERING';
+          if (e.fatal) _listening = false;
           _emit();
         });
         _samples = provider.samples.listen((sample) {
           if (_closed || epoch != _epoch || !_listening || _busy) return;
+          if (_recovering) {
+            _recovering = false;
+            _error = null;
+            _emit();
+          }
           _noFix?.cancel();
           _sync(
             epoch,
