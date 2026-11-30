@@ -103,4 +103,10 @@ public final class CaptureDtos {
 
     public record BagResponse(int totalCount, int speciesCount, List<BagEntryView> entries) {
     }
+
+    public record StatItem(String key, String label, int count) {
+    }
+
+    public record CollectionStatsResponse(String by, int total, List<StatItem> items) {
+    }
 }

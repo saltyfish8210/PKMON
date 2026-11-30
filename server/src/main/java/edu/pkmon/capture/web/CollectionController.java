@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 因此无法通过改参数读取他人收藏。
  */
 @RestController
-@RequestMapping("/api/v1/collection")
+@RequestMapping({"/api/v1/collection", "/collection"})
 public class CollectionController {
 
     private final CollectionService collectionService;
@@ -44,5 +44,15 @@ public class CollectionController {
     public ApiEnvelope bag() {
         String userId = currentUser.currentUserId();
         return ApiEnvelope.ok(collectionService.bag(userId));
+    }
+
+    /**
+     * 统计接口：按周、区域、物种返回收录数统计。
+     * 硬要求：三种口径合计等于 summary 的累计数。
+     */
+    @GetMapping("/stats")
+    public ApiEnvelope stats(@org.springframework.web.bind.annotation.RequestParam(value = "by", defaultValue = "week") String by) {
+        String userId = currentUser.currentUserId();
+        return ApiEnvelope.ok(collectionService.stats(userId, by));
     }
 }

@@ -54,8 +54,9 @@ public class StudyConfig {
      */
     @Bean
     @ConditionalOnMissingBean
-    public DwellEvaluator dwellEvaluator(DwellRules rules) {
-        return new DwellEvaluator(rules);
+    public DwellEvaluator dwellEvaluator(DwellRules rules,
+            org.springframework.beans.factory.ObjectProvider<edu.pkmon.study.port.RegionRepository> regionRepository) {
+        return new DwellEvaluator(rules, regionRepository.getIfAvailable());
     }
 
     /**

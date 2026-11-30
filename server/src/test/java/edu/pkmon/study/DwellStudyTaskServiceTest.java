@@ -142,6 +142,60 @@ class DwellStudyTaskServiceTest {
         assertNull(repository.findActiveByUser("user-2").orElse(null));
     }
 
+    @Test
+    @DisplayName("轨迹接口按时间升序返回有效与无效样本标记")
+    void trackReturnsPointsInOrderWithValidity() {
+        TaskView task = service.startTask(USER, "library_entrance", "req-track", "GPS");
+        clock.set(BASE);
+        service.submitSample(USER, task.taskId(), sample("s1", 0, 0));
+        clock.set(BASE.plusSeconds(10));
+        LocationSample badAcc = new LocationSample("s2", 39.9042, 116.4074, 60,
+                BASE.plusSeconds(10), "GCJ02", "GPS");
+        service.submitSample(USER, task.taskId(), badAcc);
+        clock.set(BASE.plusSeconds(20));
+        LocationSample outside = new LocationSample("s3", 40.0, 116.4074, 10,
+                BASE.plusSeconds(20), "GCJ02", "GPS");
+        service.submitSample(USER, task.taskId(), outside);
+
+        TrackView track = service.getTaskTrack(USER, task.taskId());
+        assertEquals(task.taskId(), track.taskId());
+        assertEquals(3, track.points().size());
+        assertTrue(track.points().get(0).valid());
+        assertFalse(track.points().get(1).valid(), "精度超过50米应标记无效");
+        assertFalse(track.points().get(2).valid(), "区域外样本应标记无效");
+    }
+
+    @Test
+    @DisplayName("越界与恢复事件落库：连续两次越界记录 EXIT，恢复时记录 ENTER")
+    void regionEventsRecordedOnExitAndEnter() {
+        TaskView task = service.startTask(USER, "library_entrance", "req-event", "GPS");
+        clock.set(BASE);
+        service.submitSample(USER, task.taskId(), sample("s1", 0, 0));
+        clock.set(BASE.plusSeconds(10));
+        service.submitSample(USER, task.taskId(), sample("s2", 10, 0));
+        var events = repository.findEventsByTaskId(task.taskId());
+        assertEquals(1, events.size());
+        assertEquals(edu.pkmon.study.domain.RegionEvent.ENTER, events.get(0).eventType());
+
+        clock.set(BASE.plusSeconds(20));
+        service.submitSample(USER, task.taskId(), sample("s3", 20, 120));
+        assertEquals(1, repository.findEventsByTaskId(task.taskId()).size());
+
+        clock.set(BASE.plusSeconds(30));
+        service.submitSample(USER, task.taskId(), sample("s4", 30, 120));
+        events = repository.findEventsByTaskId(task.taskId());
+        assertEquals(2, events.size());
+        assertEquals(edu.pkmon.study.domain.RegionEvent.EXIT, events.get(1).eventType());
+
+        clock.set(BASE.plusSeconds(40));
+        service.submitSample(USER, task.taskId(), sample("s5", 40, 0));
+        clock.set(BASE.plusSeconds(50));
+        service.submitSample(USER, task.taskId(), sample("s6", 50, 0));
+        events = repository.findEventsByTaskId(task.taskId());
+        assertEquals(3, events.size());
+        assertEquals(edu.pkmon.study.domain.RegionEvent.ENTER, events.get(2).eventType());
+    }
+
     /** 可手动推进的时钟替身。 */
     static final class MutableClock extends Clock {
         private Instant current;
@@ -235,6 +289,35 @@ class DwellStudyTaskServiceTest {
         @Override
         public void saveSample(String taskId, LocationSample sample, boolean accepted, RejectionReason reason) {
             samples.computeIfAbsent(taskId, key -> new HashMap<>()).put(sample.sampleId(), sample);
+        }
+
+        private final java.util.List<edu.pkmon.study.domain.RegionEvent> events = new java.util.ArrayList<>();
+
+        @Override
+        public java.util.List<LocationSample> findSamplesByTaskId(String taskId) {
+            Map<String, LocationSample> taskSamples = samples.get(taskId);
+            if (taskSamples == null) return java.util.List.of();
+            return taskSamples.values().stream()
+                    .sorted(java.util.Comparator.comparing(LocationSample::sampledAt))
+                    .toList();
+        }
+
+        @Override
+        public void saveRegionEvent(edu.pkmon.study.domain.RegionEvent event) {
+            events.add(event);
+        }
+
+        @Override
+        public java.util.List<edu.pkmon.study.domain.RegionEvent> findEventsByTaskId(String taskId) {
+            return events.stream()
+                    .filter(e -> e.taskId().equals(taskId))
+                    .sorted(java.util.Comparator.comparing(edu.pkmon.study.domain.RegionEvent::occurredAt))
+                    .toList();
+        }
+
+        @Override
+        public java.util.List<Region> findAllRegions() {
+            return java.util.List.of(region);
         }
     }
 

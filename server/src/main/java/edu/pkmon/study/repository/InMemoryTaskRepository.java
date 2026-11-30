@@ -21,13 +21,32 @@ public final class InMemoryTaskRepository implements TaskRepository {
 
     private final Map<String, StudyTask> tasks = new ConcurrentHashMap<>();
     private final Map<String, Map<String, LocationSample>> samples = new ConcurrentHashMap<>();
+    private final Map<String, java.util.List<edu.pkmon.study.domain.RegionEvent>> events = new ConcurrentHashMap<>();
+    private final Map<String, Region> regions = new ConcurrentHashMap<>();
     private volatile Region region;
 
     /**
      * @param region 初始区域，演示与测试使用；真实区域由胡豪的 region 表提供
      */
     public InMemoryTaskRepository(Region region) {
-        this.region = region;
+        seedCampusRegions();
+        if (region != null) {
+            this.region = region;
+            this.regions.put(region.regionId(), region);
+        }
+    }
+
+    public InMemoryTaskRepository() {
+        this(null);
+    }
+
+    private void seedCampusRegions() {
+        regions.put("library", new Region("library", 39.991863, 116.309880, 80.0, 100.0, true, "GCJ02"));
+        regions.put("lake", new Region("lake", 39.994330, 116.308210, 80.0, 100.0, true, "GCJ02"));
+        regions.put("dorm", new Region("dorm", 40.003065, 116.305994, 80.0, 100.0, true, "GCJ02"));
+        regions.put("east_gate", new Region("east_gate", 39.992062, 116.315830, 80.0, 100.0, true, "GCJ02"));
+        regions.put("boya_tower", new Region("boya_tower", 39.993917, 116.311881, 80.0, 100.0, true, "GCJ02"));
+        regions.put("library_entrance", new Region("library_entrance", 39.9042, 116.4074, 80.0, 100.0, true, "GCJ02"));
     }
 
     /**
@@ -37,6 +56,9 @@ public final class InMemoryTaskRepository implements TaskRepository {
      */
     public void setRegion(Region region) {
         this.region = region;
+        if (region != null) {
+            this.regions.put(region.regionId(), region);
+        }
     }
 
     @Override
@@ -78,8 +100,17 @@ public final class InMemoryTaskRepository implements TaskRepository {
 
     @Override
     public Optional<Region> findRegion(String regionId) {
+        Region found = regions.get(regionId);
+        if (found != null) {
+            return Optional.of(found);
+        }
         Region current = region;
         return current != null && current.regionId().equals(regionId) ? Optional.of(current) : Optional.empty();
+    }
+
+    @Override
+    public java.util.List<Region> findAllRegions() {
+        return new java.util.ArrayList<>(regions.values());
     }
 
     @Override
@@ -91,5 +122,28 @@ public final class InMemoryTaskRepository implements TaskRepository {
     public synchronized void saveSample(String taskId, LocationSample sample, boolean accepted,
             RejectionReason reason) {
         samples.computeIfAbsent(taskId, key -> new HashMap<>()).put(sample.sampleId(), sample);
+    }
+
+    @Override
+    public java.util.List<LocationSample> findSamplesByTaskId(String taskId) {
+        Map<String, LocationSample> taskSamples = samples.get(taskId);
+        if (taskSamples == null) {
+            return java.util.List.of();
+        }
+        return taskSamples.values().stream()
+                .sorted(java.util.Comparator.comparing(LocationSample::sampledAt))
+                .toList();
+    }
+
+    @Override
+    public void saveRegionEvent(edu.pkmon.study.domain.RegionEvent event) {
+        events.computeIfAbsent(event.taskId(), k -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(event);
+    }
+
+    @Override
+    public java.util.List<edu.pkmon.study.domain.RegionEvent> findEventsByTaskId(String taskId) {
+        return events.getOrDefault(taskId, java.util.List.of()).stream()
+                .sorted(java.util.Comparator.comparing(edu.pkmon.study.domain.RegionEvent::occurredAt))
+                .toList();
     }
 }

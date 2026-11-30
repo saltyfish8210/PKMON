@@ -98,6 +98,23 @@ public final class DwellStudyTaskService implements StudyTaskService {
         }
         repository.save(updated);
         repository.saveSample(taskId, sample, decision.accepted(), decision.rejectionReason());
+
+        if (decision.accepted()) {
+            boolean wasInside = task.state().status() == TaskStatus.DWELLING;
+            boolean nowInside = decision.state().status() == TaskStatus.DWELLING;
+            boolean nowOutsidePaused = decision.state().status() == TaskStatus.PAUSED
+                    && decision.state().pauseReason() == PauseReason.OUTSIDE;
+            if (wasInside && nowOutsidePaused) {
+                repository.saveRegionEvent(new RegionEvent(UUID.randomUUID().toString(), taskId,
+                        RegionEvent.EXIT, sample.sampledAt(), sample.latitude(), sample.longitude(),
+                        decision.state().effectiveSeconds()));
+            } else if ((!wasInside && nowInside) || (task.state().status() == TaskStatus.PAUSED && nowInside)) {
+                repository.saveRegionEvent(new RegionEvent(UUID.randomUUID().toString(), taskId,
+                        RegionEvent.ENTER, sample.sampledAt(), sample.latitude(), sample.longitude(),
+                        decision.state().effectiveSeconds()));
+            }
+        }
+
         return new SampleResult(TaskView.of(updated, now), decision.accepted(), decision.rejectionReason());
     }
 
@@ -131,6 +148,38 @@ public final class DwellStudyTaskService implements StudyTaskService {
         StudyTask ended = task.withState(task.state().ended()).end(now);
         repository.save(ended);
         return TaskView.of(ended, now);
+    }
+
+    @Override
+    public synchronized TrackView getTaskTrack(String userId, String taskId) {
+        requireText(userId, "userId");
+        requireText(taskId, "taskId");
+        StudyTask task = requireOwned(userId, taskId);
+        Region region = repository.findRegion(task.regionId())
+                .orElseThrow(() -> TaskException.notFound("任务区域不存在"));
+        java.util.List<LocationSample> samples = repository.findSamplesByTaskId(taskId);
+
+        java.util.List<TrackView.TrackPoint> points = new java.util.ArrayList<>();
+        DwellState replay = DwellState.start(taskId, task.state().requiredSeconds());
+        for (LocationSample s : samples) {
+            DwellDecision dec = evaluator.onSample(replay, region, s, s.sampledAt());
+            if (dec.accepted()) {
+                replay = dec.state();
+            }
+            double dist = Geo.distanceMeters(region.centerLatitude(), region.centerLongitude(),
+                    s.latitude(), s.longitude());
+            boolean inRegion = dist <= region.enterRadiusMeters();
+            boolean valid = s.accuracyMeters() <= 50.0 && inRegion;
+            points.add(new TrackView.TrackPoint(
+                    s.sampledAt().toString(),
+                    s.latitude(),
+                    s.longitude(),
+                    s.accuracyMeters(),
+                    valid,
+                    replay.status().name()
+            ));
+        }
+        return new TrackView(taskId, points);
     }
 
     private StudyTask requireOwned(String userId, String taskId) {

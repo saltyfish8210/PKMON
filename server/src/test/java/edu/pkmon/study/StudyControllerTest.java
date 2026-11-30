@@ -57,6 +57,13 @@ class StudyControllerTest {
             public TaskView endTask(String userId, String taskId, String requestId) {
                 return new TaskView(taskId, "library_entrance", TaskStatus.ENDED, null, 20, 60, null, NOW, "SIMULATED");
             }
+
+            @Override
+            public edu.pkmon.study.dto.TrackView getTaskTrack(String userId, String taskId) {
+                return new edu.pkmon.study.dto.TrackView(taskId, java.util.List.of(
+                        new edu.pkmon.study.dto.TrackView.TrackPoint(NOW.toString(), 39.991863, 116.309880, 10.0, true, "DWELLING")
+                ));
+            }
         };
         CurrentUserProvider user = () -> "user-1";
         mvc = MockMvcBuilders.standaloneSetup(new StudyController(service, user))
@@ -155,6 +162,11 @@ class StudyControllerTest {
             public TaskView endTask(String userId, String taskId, String requestId) {
                 return new TaskView(taskId, "library_entrance", TaskStatus.ENDED, null, 0, 60, null, NOW, "SIMULATED");
             }
+
+            @Override
+            public edu.pkmon.study.dto.TrackView getTaskTrack(String userId, String taskId) {
+                return new edu.pkmon.study.dto.TrackView(taskId, java.util.List.of());
+            }
         };
         MockMvc local = MockMvcBuilders.standaloneSetup(new StudyController(service, () -> "user-1"))
                 .setControllerAdvice(new StudyExceptionHandler())
@@ -167,5 +179,16 @@ class StudyControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.sampleAccepted").value(false))
                 .andExpect(jsonPath("$.data.rejectionReason").value("LOW_ACCURACY"));
+    }
+
+    @Test
+    @DisplayName("轨迹接口返回统一信封与 TrackView")
+    void trackEndpointReturnsEnvelope() throws Exception {
+        mvc.perform(get("/api/v1/study/tasks/task-1/track"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.taskId").value("task-1"))
+                .andExpect(jsonPath("$.data.points[0].valid").value(true))
+                .andExpect(jsonPath("$.data.points[0].state").value("DWELLING"));
     }
 }

@@ -1,0 +1,40 @@
+{
+  "code": 0,
+  "data": {
+    "taskId": "740582c4-5fff-4c4f-8ea4-393c76bb56a7",
+    "points": [
+      {
+        "t": "2026-12-03T10:00:03Z",
+        "lat": 39.991863,
+        "lng": 116.309880,
+        "accuracy": 12.0,
+        "valid": true,
+        "state": "DWELLING"
+      },
+      {
+        "t": "2026-12-03T10:00:06Z",
+        "lat": 39.991880,
+        "lng": 116.309900,
+        "accuracy": 68.0,
+        "valid": false,
+        "state": "DWELLING"
+      },
+      {
+        "t": "2026-12-03T10:00:16Z",
+        "lat": 39.991900,
+        "lng": 116.309850,
+        "accuracy": 15.0,
+        "valid": true,
+        "state": "DWELLING"
+      },
+      {
+        "t": "2026-12-03T10:00:26Z",
+        "lat": 39.994330,
+        "lng": 116.308210,
+        "accuracy": 10.0,
+        "valid": false,
+        "state": "PAUSED"
+      }
+    ]
+  }
+}
