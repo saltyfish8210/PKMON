@@ -50,4 +50,13 @@ public interface StudyTaskService {
      * @return 任务视图
      */
     TaskView endTask(String userId, String taskId, String requestId);
+
+    /**
+     * 查询任务的轨迹点序列（按时间升序返回，含有效/无效标注与当时状态）。
+     *
+     * @param userId 当前用户
+     * @param taskId 任务编号
+     * @return 轨迹视图
+     */
+    TrackView getTaskTrack(String userId, String taskId);
 }

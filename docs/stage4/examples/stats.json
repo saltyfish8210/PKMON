@@ -1,0 +1,34 @@
+{
+  "code": 0,
+  "data": {
+    "by": "region",
+    "total": 3,
+    "items": [
+      {
+        "key": "library",
+        "label": "图书馆",
+        "count": 2
+      },
+      {
+        "key": "lake",
+        "label": "未名湖",
+        "count": 1
+      },
+      {
+        "key": "dorm",
+        "label": "宿舍区",
+        "count": 0
+      },
+      {
+        "key": "east_gate",
+        "label": "东门",
+        "count": 0
+      },
+      {
+        "key": "boya_tower",
+        "label": "博雅塔",
+        "count": 0
+      }
+    ]
+  }
+}

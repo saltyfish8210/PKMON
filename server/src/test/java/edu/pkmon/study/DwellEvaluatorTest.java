@@ -276,4 +276,33 @@ class DwellEvaluatorTest {
         assertTrue(Duration.ZERO.isZero());
         assertEquals(60, waiting.requiredSeconds());
     }
+
+    @Test
+    @DisplayName("真机样本回放：站在图书馆门口应判 DWELLING，走到未名湖应判 OUTSIDE")
+    void replayCampusPointsLibraryDwellingLakeOutside() {
+        Region library = new Region("library", 39.991863, 116.309880, 80.0, 100.0, true, "GCJ02");
+        DwellState state = DwellState.start("campus-task", 60);
+
+        LocationSample lib1 = new LocationSample("lib-1", 39.991865, 116.309882, 10.0, BASE, "GCJ02", "GPS");
+        DwellDecision d1 = evaluator.onSample(state, library, lib1, BASE);
+        assertTrue(d1.accepted());
+        assertEquals(TaskStatus.WAITING, d1.state().status());
+
+        LocationSample lib2 = new LocationSample("lib-2", 39.991870, 116.309885, 10.0, BASE.plusSeconds(10), "GCJ02", "GPS");
+        DwellDecision d2 = evaluator.onSample(d1.state(), library, lib2, BASE.plusSeconds(10));
+        assertTrue(d2.accepted());
+        assertEquals(TaskStatus.DWELLING, d2.state().status());
+
+        LocationSample lake1 = new LocationSample("lake-1", 39.994330, 116.308210, 10.0, BASE.plusSeconds(20), "GCJ02", "GPS");
+        DwellDecision d3 = evaluator.onSample(d2.state(), library, lake1, BASE.plusSeconds(20));
+        assertTrue(d3.accepted());
+        assertEquals(TaskStatus.DWELLING, d3.state().status());
+        assertEquals(1, d3.state().outsideCount());
+
+        LocationSample lake2 = new LocationSample("lake-2", 39.994335, 116.308215, 10.0, BASE.plusSeconds(30), "GCJ02", "GPS");
+        DwellDecision d4 = evaluator.onSample(d3.state(), library, lake2, BASE.plusSeconds(30));
+        assertTrue(d4.accepted());
+        assertEquals(TaskStatus.PAUSED, d4.state().status());
+        assertEquals(PauseReason.OUTSIDE, d4.state().pauseReason());
+    }
 }

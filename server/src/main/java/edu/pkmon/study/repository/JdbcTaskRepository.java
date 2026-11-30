@@ -155,6 +155,11 @@ public final class JdbcTaskRepository implements TaskRepository {
     }
 
     @Override
+    public java.util.List<Region> findAllRegions() {
+        return db.query("select * from regions order by region_id", REGION);
+    }
+
+    @Override
     public Optional<LocationSample> findSample(String taskId, String sampleId) {
         return db.query("select * from location_samples where task_id = ? and sample_id = ?",
                 SAMPLE, taskId, sampleId).stream().findFirst();
@@ -173,6 +178,35 @@ public final class JdbcTaskRepository implements TaskRepository {
         } catch (DuplicateKeyException alreadyRecorded) {
             // (taskId, sampleId) 唯一：重复样本只记录一次，内容比较在 service 层完成
         }
+    }
+
+    @Override
+    public java.util.List<LocationSample> findSamplesByTaskId(String taskId) {
+        return db.query("select * from location_samples where task_id = ? order by sampled_at asc",
+                SAMPLE, taskId);
+    }
+
+    private static final RowMapper<edu.pkmon.study.domain.RegionEvent> EVENT = (rs, row) -> new edu.pkmon.study.domain.RegionEvent(
+            rs.getString("event_id"),
+            rs.getString("task_id"),
+            rs.getString("event_type"),
+            toInstant(rs.getObject("occurred_at", OffsetDateTime.class)),
+            rs.getDouble("latitude"),
+            rs.getDouble("longitude"),
+            rs.getLong("effective_seconds"));
+
+    @Override
+    public void saveRegionEvent(edu.pkmon.study.domain.RegionEvent event) {
+        db.update("insert into region_events (event_id, task_id, event_type, occurred_at, latitude, longitude, effective_seconds)"
+                        + " values (?,?,?,?,?,?,?)",
+                event.eventId(), event.taskId(), event.eventType(), utc(event.occurredAt()),
+                event.latitude(), event.longitude(), event.effectiveSeconds());
+    }
+
+    @Override
+    public java.util.List<edu.pkmon.study.domain.RegionEvent> findEventsByTaskId(String taskId) {
+        return db.query("select * from region_events where task_id = ? order by occurred_at asc",
+                EVENT, taskId);
     }
 
     private static String pauseReason(StudyTask task) {

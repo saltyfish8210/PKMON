@@ -29,7 +29,7 @@ import java.time.format.DateTimeParseException;
  * {@link StudyTaskService}，本类只做字段校验、时间解析与错误映射。</p>
  */
 @RestController
-@RequestMapping("/api/v1/study")
+@RequestMapping({"/api/v1/study", "/study"})
 public class StudyController {
 
     private final StudyTaskService studyTaskService;
@@ -100,6 +100,18 @@ public class StudyController {
         String userId = currentUser.currentUserId();
         require(request.requestId(), "requestId");
         return ApiResponse.ok(studyTaskService.endTask(userId, taskId, request.requestId()));
+    }
+
+    /**
+     * 读取自习任务轨迹点（按时间升序返回，含有效/无效标注与状态）。
+     *
+     * @param taskId 任务编号
+     * @return 轨迹数据
+     */
+    @GetMapping("/tasks/{taskId}/track")
+    public ApiResponse<edu.pkmon.study.dto.TrackView> getTaskTrack(@PathVariable String taskId) {
+        String userId = currentUser.currentUserId();
+        return ApiResponse.ok(studyTaskService.getTaskTrack(userId, taskId));
     }
 
     private static LocationSample toSample(SampleRequest request) {

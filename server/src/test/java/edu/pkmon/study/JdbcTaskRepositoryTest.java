@@ -64,6 +64,44 @@ class JdbcTaskRepositoryTest {
     }
 
     @Test
+    @DisplayName("区域：V6 种子提供 5 个真实校园区域与进入/退出半径（80/100）")
+    void campusRegionsFromSeed() {
+        String[] ids = {"library", "lake", "dorm", "east_gate", "boya_tower"};
+        for (String id : ids) {
+            Optional<Region> region = repository.findRegion(id);
+            assertTrue(region.isPresent(), "区域 " + id + " 应该存在");
+            assertEquals(80.0, region.get().enterRadiusMeters());
+            assertEquals(100.0, region.get().exitRadiusMeters());
+            assertTrue(region.get().enabled());
+            assertEquals("GCJ02", region.get().coordinateSystem());
+        }
+        assertEquals(6, repository.findAllRegions().size());
+    }
+
+    @Test
+    @DisplayName("越界事件落库与按时间升序查询")
+    void regionEventsPersistence() {
+        insertUser("user-jdbc-event-1");
+        StudyTask task = newTask("task-jdbc-event-1", "user-jdbc-event-1", "req-jdbc-event-1");
+        repository.insert(task);
+
+        edu.pkmon.study.domain.RegionEvent enter = new edu.pkmon.study.domain.RegionEvent("ev-1", task.taskId(),
+                edu.pkmon.study.domain.RegionEvent.ENTER, T0.plusSeconds(10), 39.991863, 116.309880, 0);
+        edu.pkmon.study.domain.RegionEvent exit = new edu.pkmon.study.domain.RegionEvent("ev-2", task.taskId(),
+                edu.pkmon.study.domain.RegionEvent.EXIT, T0.plusSeconds(30), 39.994330, 116.308210, 20);
+
+        repository.saveRegionEvent(enter);
+        repository.saveRegionEvent(exit);
+
+        var events = repository.findEventsByTaskId(task.taskId());
+        assertEquals(2, events.size());
+        assertEquals("ev-1", events.get(0).eventId());
+        assertEquals(edu.pkmon.study.domain.RegionEvent.ENTER, events.get(0).eventType());
+        assertEquals("ev-2", events.get(1).eventId());
+        assertEquals(edu.pkmon.study.domain.RegionEvent.EXIT, events.get(1).eventType());
+    }
+
+    @Test
     @DisplayName("任务读写往返：insert 后 findById / findActiveByUser / findByStartRequest 均可查")
     void taskRoundTrip() {
         insertUser("user-jdbc-study-1");

@@ -124,4 +124,34 @@ class CollectionServiceTest {
         assertTrue(support.collectionService.bag(USER).entries().isEmpty());
         assertEquals(0, support.collectionService.summary(USER).captureCount());
     }
+
+    @Test
+    @DisplayName("TC-D06 统计三口径一致性：周、区域、物种合计必须严格等于 summary 累计数")
+    void statsConsistentAcrossDimensions() {
+        Instant t1 = Instant.parse("2026-11-16T02:00:00Z");
+        Instant t2 = Instant.parse("2026-11-20T03:00:00Z");
+        Instant t3 = Instant.parse("2026-11-25T04:00:00Z");
+        seedCapture(USER, "spawn-s1", t1);
+        seedCapture(USER, "spawn-s2", t2);
+        seedCapture(USER, "spawn-s3", t3);
+
+        CollectionSummaryResponse summary = support.collectionService.summary(USER);
+        assertEquals(3, summary.captureCount());
+
+        var weekStats = support.collectionService.stats(USER, "week");
+        assertEquals("week", weekStats.by());
+        assertEquals(3, weekStats.total());
+        assertEquals(3, weekStats.items().stream().mapToInt(edu.pkmon.capture.dto.CaptureDtos.StatItem::count).sum());
+        assertEquals(8, weekStats.items().size(), "周统计固定返回最近8周");
+
+        var regionStats = support.collectionService.stats(USER, "region");
+        assertEquals("region", regionStats.by());
+        assertEquals(3, regionStats.total());
+        assertEquals(3, regionStats.items().stream().mapToInt(edu.pkmon.capture.dto.CaptureDtos.StatItem::count).sum());
+
+        var speciesStats = support.collectionService.stats(USER, "species");
+        assertEquals("species", speciesStats.by());
+        assertEquals(3, speciesStats.total());
+        assertEquals(3, speciesStats.items().stream().mapToInt(edu.pkmon.capture.dto.CaptureDtos.StatItem::count).sum());
+    }
 }

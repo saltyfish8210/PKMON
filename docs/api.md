@@ -255,6 +255,24 @@ curl -sS -X GET "$BASE/collection/bag" -H "Authorization: Bearer $TOKEN"
 {"code":0,"message":"ok","data":{"totalCount":1,"speciesCount":1,"entries":[{"speciesId":"study_spirit","name":"自习精灵","count":1,"latestCapturedAt":"2026-11-24T18:33:00.703724Z"}]}}
 ```
 
+### GET /collection/stats
+
+作用：多维度收录统计（周、区域、物种），三种口径各条目合计严格等于 summary 累计总数。
+
+请求参数：`?by=week|region|species`（默认 week）。
+
+可能错误：40101。
+
+示例：
+```sh
+curl -sS -X GET "$BASE/collection/stats?by=region" -H "Authorization: Bearer $TOKEN"
+```
+
+返回 200 · [真实响应](stage4/examples/stats.json)：
+```json
+{"code":0,"message":"ok","data":{"by":"region","total":3,"items":[{"key":"library","label":"图书馆","count":2},{"key":"lake","label":"未名湖","count":1}]}}
+```
+
 ### POST /study/tasks/{id}/end
 
 作用：结束当前任务。
@@ -271,6 +289,24 @@ curl -sS -X POST "$BASE/study/tasks/${TASK_ID}/end" -H "Authorization: Bearer $T
 返回 200 · [真实响应](stage4/examples/end.json)：
 ```json
 {"code":0,"message":"ok","data":{"taskId":"740582c4-5fff-4c4f-8ea4-393c76bb56a7","regionId":"library_entrance","status":"ENDED","pauseReason":null,"effectiveSeconds":2,"requiredSeconds":2,"spawnId":"04467119-54e0-3031-825b-5e59e7af16bc","serverTime":"2026-11-24T18:33:04.565119200Z","locationSource":"SIMULATED"}}
+```
+
+### GET /study/tasks/{id}/track
+
+作用：查询任务完整轨迹点（按时间升序返回，标注有效/无效与状态，用于前端画折线回放）。
+
+请求：无请求体。
+
+可能错误：40101、40401。
+
+示例：
+```sh
+curl -sS -X GET "$BASE/study/tasks/${TASK_ID}/track" -H "Authorization: Bearer $TOKEN"
+```
+
+返回 200 · [真实响应](stage4/examples/track.json)：
+```json
+{"code":0,"message":"ok","data":{"taskId":"740582c4-5fff-4c4f-8ea4-393c76bb56a7","points":[{"t":"2026-12-03T10:00:03Z","lat":39.991863,"lng":116.30988,"accuracy":12.0,"valid":true,"state":"DWELLING"}]}}
 ```
 
 ### POST /auth/logout

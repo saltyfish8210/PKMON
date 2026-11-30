@@ -8,7 +8,7 @@ import java.util.Optional;
  * 任务存储端口。第三阶段由胡豪按 data-dictionary 的 study_task、task_sample 建表后提供 JDBC 实现；
  * 本阶段只用内存实现验证规则与一次性触发，不声明已完成持久化。
  */
-public interface TaskRepository {
+public interface TaskRepository extends RegionRepository {
 
     /**
      * 查找用户当前活动任务（WAITING/DWELLING/PAUSED/TRIGGERED）。
@@ -85,4 +85,27 @@ public interface TaskRepository {
      * @param reason 未采纳原因
      */
     void saveSample(String taskId, LocationSample sample, boolean accepted, RejectionReason reason);
+
+    /**
+     * 查询任务关联的所有位置样本（按时间升序排列），用于轨迹回放。
+     *
+     * @param taskId 任务编号
+     * @return 样本列表
+     */
+    java.util.List<LocationSample> findSamplesByTaskId(String taskId);
+
+    /**
+     * 保存区域进入/退出事件。
+     *
+     * @param event 区域事件
+     */
+    void saveRegionEvent(edu.pkmon.study.domain.RegionEvent event);
+
+    /**
+     * 查询任务的区域事件（按时间升序排列）。
+     *
+     * @param taskId 任务编号
+     * @return 事件列表
+     */
+    java.util.List<edu.pkmon.study.domain.RegionEvent> findEventsByTaskId(String taskId);
 }

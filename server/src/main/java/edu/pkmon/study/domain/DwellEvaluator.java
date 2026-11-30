@@ -23,12 +23,22 @@ import java.util.Objects;
 public final class DwellEvaluator {
 
     private final DwellRules rules;
+    private final edu.pkmon.study.port.RegionRepository regionRepository;
 
     /**
      * @param rules 规则参数，必须为正且自洽
      */
     public DwellEvaluator(DwellRules rules) {
+        this(rules, null);
+    }
+
+    /**
+     * @param rules 规则参数
+     * @param regionRepository 区域存储端口（用于动态查询真实区域配置）
+     */
+    public DwellEvaluator(DwellRules rules, edu.pkmon.study.port.RegionRepository regionRepository) {
         this.rules = Objects.requireNonNull(rules, "rules");
+        this.regionRepository = regionRepository;
     }
 
     /**
@@ -55,6 +65,11 @@ public final class DwellEvaluator {
         Objects.requireNonNull(sample, "sample");
         Objects.requireNonNull(now, "now");
 
+        Region effectiveRegion = region;
+        if (regionRepository != null && region.regionId() != null) {
+            effectiveRegion = regionRepository.findRegion(region.regionId()).orElse(region);
+        }
+
         if (state.status() == TaskStatus.ENDED) {
             return DwellDecision.rejected(state, RejectionReason.TASK_ENDED);
         }
@@ -68,7 +83,7 @@ public final class DwellEvaluator {
         if (sample.accuracyMeters() > rules.maxAccuracyMeters()) {
             return DwellDecision.rejected(state, RejectionReason.LOW_ACCURACY);
         }
-        if (!region.coordinateSystem().equalsIgnoreCase(sample.coordinateSystem())) {
+        if (!effectiveRegion.coordinateSystem().equalsIgnoreCase(sample.coordinateSystem())) {
             return DwellDecision.rejected(state, RejectionReason.UNSUPPORTED_COORDINATE_SYSTEM);
         }
         if (sample.sampleId().equals(state.lastSampleId())) {
@@ -78,10 +93,10 @@ public final class DwellEvaluator {
             return DwellDecision.rejected(state, RejectionReason.OUT_OF_ORDER);
         }
 
-        double distance = Geo.distanceMeters(region.centerLatitude(), region.centerLongitude(),
+        double distance = Geo.distanceMeters(effectiveRegion.centerLatitude(), effectiveRegion.centerLongitude(),
                 sample.latitude(), sample.longitude());
-        boolean inside = distance <= region.enterRadiusMeters();
-        boolean withinExit = distance <= region.exitRadiusMeters();
+        boolean inside = distance <= effectiveRegion.enterRadiusMeters();
+        boolean withinExit = distance <= effectiveRegion.exitRadiusMeters();
         long gapSeconds = state.lastAcceptedAt() == null
                 ? 0
                 : Math.max(0, Duration.between(state.lastAcceptedAt(), sampledAt).getSeconds());
