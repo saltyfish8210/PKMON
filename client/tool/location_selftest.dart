@@ -1,3 +1,4 @@
+// ignore_for_file: avoid_print
 import 'dart:async';
 
 import 'package:pkmon_app/core/location/simulated_location_provider.dart';

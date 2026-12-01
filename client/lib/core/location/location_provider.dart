@@ -19,6 +19,15 @@ abstract interface class LocationProviderPort {
   Stream<LocationError> get errors;
 }
 
+/// 可由地图点选直接写入坐标的位置源（仅课堂模拟实现支持）。
+///
+/// 地图点选拿到的 `LatLng` 已经是 GCJ02 地图坐标，调用方直接调用
+/// [setManualPoint]，不要再 `gpsToMap`。真实 GPS 实现故意不实现本接口，
+/// 避免页面在真实定位模式下误把点选坐标当成设备位置。
+abstract interface class ManualPointSource {
+  void setManualPoint(double latitude, double longitude);
+}
+
 /// 位置采集公共基类：精度过滤 + 断流看门狗。
 ///
 /// 子类只实现数据源本身（[startSource] / [stopSource]）并在拿到原始样本时调用

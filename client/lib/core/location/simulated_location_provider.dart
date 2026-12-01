@@ -7,7 +7,8 @@ import 'location_sample.dart';
 ///
 /// 坐标可通过 [setPoint] 由地图点选设置；模拟坐标已经是 GCJ02 地图坐标，
 /// 不要再做 gpsToMap 换算。UI 必须标注「模拟」，不得伪装真实到场。
-class SimulatedLocationProvider extends ResilientLocationProvider {
+class SimulatedLocationProvider extends ResilientLocationProvider
+    implements ManualPointSource {
   SimulatedLocationProvider({
     this.interval = const Duration(seconds: 3),
     this.simulatePermissionDenied = false,
@@ -38,6 +39,14 @@ class SimulatedLocationProvider extends ResilientLocationProvider {
   double get longitude => _longitude;
 
   bool get isOutside => _outside;
+
+  /// 地图点选回调：设置模拟坐标；运行中会立即补发一条，便于页面马上看到移动。
+  ///
+  /// 这是 [ManualPointSource] 的正式入口；[setPoint] 保留给旧调用方。
+  @override
+  void setManualPoint(double latitude, double longitude) {
+    setPoint(latitude, longitude);
+  }
 
   /// 地图点选回调：设置模拟坐标；运行中会立即补发一条，便于页面马上看到移动。
   void setPoint(double latitude, double longitude) {
