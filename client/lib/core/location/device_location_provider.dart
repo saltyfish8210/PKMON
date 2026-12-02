@@ -2,27 +2,33 @@ import 'dart:async';
 
 import 'package:geolocator/geolocator.dart';
 
+import '../geo/coordinate_converter.dart';
 import 'location_provider.dart';
 import 'location_sample.dart';
 
-/// Foreground device fixes, timestamped by the platform and kept in WGS84.
-class DeviceLocationProvider implements LocationProviderPort {
-  final _samples = StreamController<LocationSample>.broadcast();
-  final _errors = StreamController<LocationError>.broadcast();
+/// 手机定位：geolocator 前台采样，WGS84 原始经纬度先换算成 GCJ02 地图坐标。
+///
+/// 三条坐标规则（见 core/geo/coordinate_converter.dart 顶部注释）：
+/// 1. geolocator 给的是 GPS 原始经纬度，上图和上传前必须 [gpsToMap]；
+/// 2. 地图点选得到的已经是地图经纬度，不要再换；
+/// 3. 上报服务端时 coordinateSystem 填 GCJ02，source 填 GPS 或 SIMULATED。
+class DeviceLocationProvider extends ResilientLocationProvider {
+  DeviceLocationProvider({
+    super.maxAccuracyMeters,
+    super.stallTimeout,
+    super.watchdogInterval,
+  });
+
   StreamSubscription<Position>? _positions;
   StreamSubscription<ServiceStatus>? _services;
   int _generation = 0;
 
   @override
-  Stream<LocationSample> get samples => _samples.stream;
-  @override
-  Stream<LocationError> get errors => _errors.stream;
-
-  @override
-  Future<void> start() async {
+  Future<void> startSource() async {
     final generation = ++_generation;
     await _cancelStreams();
     if (generation != _generation) return;
+
     if (!await Geolocator.isLocationServiceEnabled()) {
       throw StateError('系统定位已关闭，请开启后重试');
     }
@@ -39,10 +45,11 @@ class DeviceLocationProvider implements LocationProviderPort {
       );
     }
     if (generation != _generation) return;
+
     _services = Geolocator.getServiceStatusStream().listen(
       (state) {
         if (state == ServiceStatus.disabled && generation == _generation) {
-          _fail('系统定位已关闭');
+          _fail('系统定位已关闭', code: 'SERVICE_DISABLED');
         }
       },
       onError: (Object _) {
@@ -60,35 +67,36 @@ class DeviceLocationProvider implements LocationProviderPort {
           (position) {
             if (generation != _generation) return;
             if (position.isMocked) {
-              _fail('设备正在提供模拟定位，请改用课堂模拟位置');
+              _fail('设备正在提供模拟定位，请改用课堂模拟位置', code: 'MOCKED');
               return;
             }
             final when = position.timestamp.toUtc();
-            _samples.add(
-              LocationSample(
-                sampleId: 'gps-${when.microsecondsSinceEpoch}',
-                sampledAt: when,
-                source: 'GPS',
-                latitude: position.latitude,
-                longitude: position.longitude,
-                accuracyMeters: position.accuracy,
-                coordinateSystem: 'WGS84',
-              ),
-            );
+            final mapPoint = gpsToMap(position.latitude, position.longitude);
+            emitSample(LocationSample(
+              sampleId: 'gps-${when.microsecondsSinceEpoch}',
+              sampledAt: when,
+              source: 'GPS',
+              latitude: mapPoint.latitude,
+              longitude: mapPoint.longitude,
+              accuracyMeters: position.accuracy,
+              coordinateSystem: 'GCJ02',
+            ));
           },
           onError: (Object _) {
-            if (generation == _generation) _fail('定位中断，请检查权限和定位服务');
+            if (generation == _generation) {
+              _fail('定位中断，请检查权限和定位服务');
+            }
           },
         );
   }
 
-  void _fail(String message) {
-    _errors.add(LocationError(code: 'LOCATION', message: message));
+  void _fail(String message, {String code = 'LOCATION'}) {
+    emitError(LocationError(code: code, message: message));
     unawaited(stop());
   }
 
   @override
-  Future<void> stop() async {
+  Future<void> stopSource() async {
     ++_generation;
     await _cancelStreams();
   }
@@ -100,12 +108,5 @@ class DeviceLocationProvider implements LocationProviderPort {
     _services = null;
     await positions?.cancel();
     await services?.cancel();
-  }
-
-  @override
-  Future<void> dispose() async {
-    await stop();
-    await _samples.close();
-    await _errors.close();
   }
 }

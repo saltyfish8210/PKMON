@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:pkmon_app/core/geo/coordinate_converter.dart';
 import 'package:pkmon_app/core/location/device_location_provider.dart';
+import 'package:pkmon_app/core/location/location_sample.dart';
 
 class TestPositionFeed extends GeolocatorPlatform {
   bool enabled = true;
@@ -21,6 +23,25 @@ class TestPositionFeed extends GeolocatorPlatform {
   @override
   Stream<ServiceStatus> getServiceStatusStream() => services.stream;
 }
+
+Position fix({
+  double latitude = 39,
+  double longitude = 116,
+  double accuracy = 8,
+  DateTime? timestamp,
+}) =>
+    Position(
+      longitude: longitude,
+      latitude: latitude,
+      timestamp: timestamp ?? DateTime.utc(2026, 11, 4, 11),
+      accuracy: accuracy,
+      altitude: 0,
+      altitudeAccuracy: 0,
+      heading: 0,
+      headingAccuracy: 0,
+      speed: 0,
+      speedAccuracy: 0,
+    );
 
 void main() {
   late TestPositionFeed feed;
@@ -56,28 +77,41 @@ void main() {
     expect(feed.fixes.hasListener, isTrue);
   });
 
-  test('保留设备时刻和WGS84；服务关闭或退出后释放订阅', () async {
+  test('保留设备时刻，坐标换算为 GCJ02 并标注 GPS', () async {
     await provider.start();
     final time = DateTime.utc(2026, 11, 4, 11);
     final next = provider.samples.first;
-    feed.fixes.add(
-      Position(
-        longitude: 116,
-        latitude: 39,
-        timestamp: time,
-        accuracy: 8,
-        altitude: 0,
-        altitudeAccuracy: 0,
-        heading: 0,
-        headingAccuracy: 0,
-        speed: 0,
-        speedAccuracy: 0,
-      ),
-    );
+    feed.fixes.add(fix(timestamp: time));
     final sample = await next;
-    expect(sample.coordinateSystem, 'WGS84');
+
+    final expected = gpsToMap(39, 116);
+    expect(sample.coordinateSystem, 'GCJ02');
+    expect(sample.latitude, closeTo(expected.latitude, 1e-9));
+    expect(sample.longitude, closeTo(expected.longitude, 1e-9));
+    expect(sample.latitude, isNot(39));
     expect(sample.sampledAt, time);
     expect(sample.source, 'GPS');
+  });
+
+  test('精度大于 50 米的样本被丢弃，合格样本继续', () async {
+    await provider.start();
+    final samples = <LocationSample>[];
+    final sub = provider.samples.listen(samples.add);
+
+    feed.fixes.add(fix(accuracy: 60));
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+    expect(samples, isEmpty);
+    expect(provider.droppedSamples, 1);
+
+    feed.fixes.add(fix(accuracy: 20));
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+    expect(samples.length, 1);
+
+    await sub.cancel();
+  });
+
+  test('服务关闭时发错误并释放订阅；重新 start 可恢复', () async {
+    await provider.start();
     final issue = provider.errors.first;
     feed.services.add(ServiceStatus.disabled);
     expect((await issue).message, contains('关闭'));
@@ -86,5 +120,26 @@ void main() {
     await provider.start();
     await provider.stop();
     expect(feed.services.hasListener, isFalse);
+  });
+
+  test('断流超过阈值时自动 stop/start 并发出非致命 RECOVERING', () async {
+    final stalling = DeviceLocationProvider(
+      stallTimeout: const Duration(milliseconds: 60),
+      watchdogInterval: const Duration(milliseconds: 15),
+    );
+    final errors = <LocationError>[];
+    final sub = stalling.errors.listen(errors.add);
+    try {
+      await stalling.start();
+      await Future<void>.delayed(const Duration(milliseconds: 140));
+      final recovering = errors.where((e) => e.code == 'RECOVERING');
+      expect(recovering, isNotEmpty);
+      expect(recovering.first.fatal, isFalse);
+      expect(recovering.first.message, contains('正在恢复定位'));
+      expect(feed.fixes.hasListener, isTrue);
+    } finally {
+      await sub.cancel();
+      await stalling.dispose();
+    }
   });
 }
