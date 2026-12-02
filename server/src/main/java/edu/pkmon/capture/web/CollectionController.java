@@ -1,6 +1,9 @@
 package edu.pkmon.capture.web;
 
 import edu.pkmon.capture.dto.CaptureDtos.ApiEnvelope;
+import edu.pkmon.capture.dto.CaptureDtos.BagResponse;
+import edu.pkmon.capture.dto.CaptureDtos.DexResponse;
+import edu.pkmon.capture.dto.CaptureDtos.CollectionSummaryResponse;
 import edu.pkmon.capture.port.CurrentUserProvider;
 import edu.pkmon.capture.service.CollectionService;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -8,10 +11,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 收藏查询：概览、图鉴、背包。
- *
- * <p>userId 只从 {@link CurrentUserProvider} 取得，不接受请求参数传入，
- * 因此无法通过改参数读取他人收藏。
+ * 收藏查询（口径统一，胡豪 11/30）：summary / dex / bag 三个视图共用
+ * CollectionService 内同一份账号收藏记录，数字互相对得上。
+ * 只读统计，不写入、不发奖。
  */
 @RestController
 @RequestMapping({"/api/v1/collection", "/collection"})
@@ -29,21 +31,22 @@ public class CollectionController {
     @GetMapping("/summary")
     public ApiEnvelope summary() {
         String userId = currentUser.currentUserId();
-        return ApiEnvelope.ok(collectionService.summary(userId));
+        CollectionSummaryResponse response = collectionService.summary(userId);
+        return ApiEnvelope.ok(response);
     }
 
-    /** 图鉴：目录全部种类 + 本人收录情况（含未解锁占位）。 */
     @GetMapping("/dex")
     public ApiEnvelope dex() {
         String userId = currentUser.currentUserId();
-        return ApiEnvelope.ok(collectionService.dex(userId));
+        DexResponse response = collectionService.dex(userId);
+        return ApiEnvelope.ok(response);
     }
 
-    /** 背包：本人实际持有的种类与数量，按最近收录时间倒序。 */
     @GetMapping("/bag")
     public ApiEnvelope bag() {
         String userId = currentUser.currentUserId();
-        return ApiEnvelope.ok(collectionService.bag(userId));
+        BagResponse response = collectionService.bag(userId);
+        return ApiEnvelope.ok(response);
     }
 
     /**

@@ -85,23 +85,24 @@ public final class CaptureDtos {
                                             int captureCount) {
     }
 
-    /**
-     * 图鉴条目：目录中的一种精灵及其本人收录情况。
-     * 未收录时 {@code count} 为 0、{@code firstCapturedAt} 为 null，条目仍然返回，
-     * 以便页面展示"未解锁"占位，而不是只显示已收的几条。
-     */
-    public record DexEntryView(String speciesId, String name, int catalogNumber, String description, String imageKey, int count, Instant firstCapturedAt) {
+    // ---- 口径统一（胡豪 11/30）：图鉴 / 背包与 summary 同源计算，账号收藏记录是唯一来源 ----
+
+    /** 图鉴条目：同一物种的收录次数。 */
+    public record DexEntry(String speciesId, String speciesName, int captureCount) {
     }
 
+    /** 图鉴响应：collectedSpeciesCount 与 summary.collectedSpeciesCount 必须相等。 */
     public record DexResponse(int collectedSpeciesCount, int totalSpeciesCount,
-                              List<DexEntryView> entries) {
+                              List<DexEntry> entries) {
     }
 
-    /** 背包条目：本人实际持有的一种精灵；{@code latestCapturedAt} 用于倒序排列。 */
-    public record BagEntryView(String speciesId, String name, int count, Instant latestCapturedAt) {
+    /** 背包条目：一条收录记录即一条背包物品。 */
+    public record BagItem(String captureRecordId, String spawnId, String speciesId,
+                          String speciesName, Instant capturedAt) {
     }
 
-    public record BagResponse(int totalCount, int speciesCount, List<BagEntryView> entries) {
+    /** 背包响应：captureCount 与 summary.captureCount 必须相等。 */
+    public record BagResponse(int captureCount, List<BagItem> items) {
     }
 
     public record StatItem(String key, String label, int count) {
