@@ -36,14 +36,6 @@ public class CommonConfig {
         return new GlobalExceptionHandler();
     }
 
-    /** 启动预检（胡豪 11/28）：data/tmp 目录不可写时给出中文指引并中止启动。 */
-    @Bean
-    @ConditionalOnMissingBean
-    public StartupPreflightRunner startupPreflightRunner(Environment environment,
-                                                         DataSource dataSource) {
-        return new StartupPreflightRunner(environment, dataSource);
-    }
-
     /** 启动检查：就绪前打印数据源与迁移状态，便于交接时核对环境。 */
     @Bean
     @ConditionalOnMissingBean
