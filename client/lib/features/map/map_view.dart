@@ -62,6 +62,15 @@ class MapViewController {
 
   /// 回到校园中心。
   void resetToCampus() => _state?.moveTo(campusCenter, 16.5);
+
+  /// 放大一级（地图未就绪时安全跳过）。
+  void zoomIn({double step = 1}) => _state?.zoomBy(step);
+
+  /// 缩小一级（地图未就绪时安全跳过）。
+  void zoomOut({double step = 1}) => _state?.zoomBy(-step);
+
+  /// 当前缩放级别；地图未就绪时为 null。
+  double? get currentZoom => _state?.currentZoom;
 }
 
 /// 校园中心（地图经纬度）。
@@ -69,6 +78,10 @@ const LatLng campusCenter = LatLng(39.9955, 116.3100);
 
 class MapViewState extends State<MapView> {
   final MapController _map = MapController();
+
+  /// `flutter_map` 在 `onMapReady` 之前访问 camera 会抛异常，
+  /// 所有控制器方法都先过这一关。
+  bool _ready = false;
 
   @override
   void initState() {
@@ -83,8 +96,21 @@ class MapViewState extends State<MapView> {
   }
 
   void moveTo(LatLng point, double zoom) {
+    if (!_ready) return;
     _map.move(point, zoom);
   }
+
+  /// 在当前中心上加减缩放级别，夹在 MapOptions 的 14–19 之间。
+  void zoomBy(double delta) {
+    if (!_ready) return;
+    final MapCamera camera = _map.camera;
+    final double zoom = (camera.zoom + delta).clamp(14.0, 19.0).toDouble();
+    if (zoom == camera.zoom) return;
+    _map.move(camera.center, zoom);
+  }
+
+  /// 地图就绪后才可读；否则返回 null。
+  double? get currentZoom => _ready ? _map.camera.zoom : null;
 
   @override
   Widget build(BuildContext context) {
@@ -109,6 +135,7 @@ class MapViewState extends State<MapView> {
         initialZoom: widget.initialZoom,
         minZoom: 14,
         maxZoom: 19,
+        onMapReady: () => _ready = true,
         onTap: (tapPosition, point) => widget.onTap?.call(point),
         interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
       ),
@@ -125,7 +152,7 @@ class MapViewState extends State<MapView> {
               Polyline(
                 points: widget.trackPoints,
                 strokeWidth: 4,
-                color: AppColors.primary.withValues(alpha: 0.85),
+                color: AppColors.track.withValues(alpha: 0.85),
               ),
             ],
           ),

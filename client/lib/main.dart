@@ -34,9 +34,9 @@ class PkmonApp extends StatelessWidget {
         '/map-demo': (BuildContext context) => const MapDemoPage(),
       },
 
-      // 用 builder 而不是在某个页面里包一层：builder 包住的是整个
-      // Navigator，所以所有页面都在「手机壳」里，不用每页各写一遍。
-      // 详见 [PhoneFrame]（安卓上它是透明的，不影响全屏显示）。
+      // 保留 builder 作为全 App 唯一的布局接入点；PhoneFrame 已不再限制
+      // 宽度，网页版任何窗口都铺满。三档信息摆放见
+      // core/layout/responsive_layout.dart。
       builder: (context, child) =>
           PhoneFrame(child: child ?? const SizedBox.shrink()),
     );

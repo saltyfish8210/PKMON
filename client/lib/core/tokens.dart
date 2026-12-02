@@ -48,8 +48,8 @@ class AppColors {
   static const mapRoad = Color(0xFFFFFFFF);
   static const mapTree = Color(0xFFCBDCC4);
 
-  /// 网页版：手机壳外面的背景色。仅网页版可见，安卓用不到。
-  static const webBackdrop = Color(0xFFE9EEEA);
+  /// 地图轨迹线。与「我」的位置点区分开，图例三色才说得清。
+  static const track = Color(0xFF2563EB);
 }
 
 /// 字号（单位 sp）
@@ -97,19 +97,29 @@ class AppSpacing {
   /// 底部导航栏高度
   static const navigationHeight = 72.0;
 
-  /// 网页版「手机壳」的宽度。
-  /// 取 412 是因为设计稿的参考视口之一就是 412×915（见 design-tokens.json）。
-  static const phonePreviewWidth = 412.0;
+  // ------------------------------------------------------------ 响应式布局
+  //
+  // 三档断点（见 core/layout/responsive_layout.dart）：
+  //   < 600        compact  —— 手机全屏
+  //   600 – 900    medium   —— 地图铺满 + 底部抽屉
+  //   >= 900       expanded —— 地图铺满 + 右侧 320 信息栏
+  //
+  // 页面里不要自己写 600/900，统一用 LayoutBreakpoints.of(width) 判断。
 
-  /// 网页版「手机壳」的触发阈值：窗口宽于这个值才收起成手机大小。
-  /// 比这个窄（比如真的用手机的浏览器打开）就铺满，不加壳。
-  static const phonePreviewBreakpoint = 600.0;
+  /// 中档下限：窗口宽于此值进入「地图铺满 + 底部抽屉」。
+  static const layoutMediumBreakpoint = 600.0;
 
-  /// 全宽阈值：窗口宽于这个值（投影、桌面窗口）就切到「宽屏居中」布局。
-  static const webFullBleedBreakpoint = 900.0;
+  /// 扩展档下限：窗口宽于此值进入「地图铺满 + 右侧栏」。
+  static const layoutExpandedBreakpoint = 900.0;
 
-  /// 宽屏居中的内容宽度：比手机宽、比整屏窄，地图与图鉴都还能看清。
-  static const webContentWidth = 620.0;
+  /// 扩展档右侧信息栏宽度。
+  static const infoSidebarWidth = 320.0;
+
+  /// 地图控件离安全区边缘的最小距离。
+  static const mapControlMargin = 16.0;
+
+  /// 地图控件最小点击热区（手册要求 ≥ 44）。
+  static const mapControlMinSize = 44.0;
 }
 
 /// 圆角（单位 dp）
