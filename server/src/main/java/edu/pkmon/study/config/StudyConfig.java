@@ -83,8 +83,8 @@ public class StudyConfig {
     @ConditionalOnMissingBean(name = "studyRegion")
     public Region studyRegion(DwellRules rules,
             @Value("${pkmon.study.region.id:library_entrance}") String regionId,
-            @Value("${pkmon.study.region.latitude:39.9042}") double latitude,
-            @Value("${pkmon.study.region.longitude:116.4074}") double longitude,
+            @Value("${pkmon.study.region.latitude:39.991863}") double latitude,
+            @Value("${pkmon.study.region.longitude:116.309880}") double longitude,
             @Value("${pkmon.study.region.coordinate-system:GCJ02}") String coordinates) {
         log.warn("study 区域使用候选中心点 {}（{},{}），未经真机验证；正式数据由 region 表提供", regionId, latitude, longitude);
         return new Region(regionId, latitude, longitude, rules.enterRadiusMeters(), rules.exitRadiusMeters(), true, coordinates);
