@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pkmon_app/core/location/location_provider.dart';
 import 'package:pkmon_app/core/location/location_sample.dart';
 import 'package:pkmon_app/core/location/simulated_location_provider.dart';
 
@@ -66,6 +67,32 @@ void main() {
 
     provider.setPoint(39.9900, 116.3100);
     await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(samples.last.latitude, closeTo(39.9900, 1e-9));
+
+    await sub.cancel();
+    await provider.dispose();
+  });
+
+  test('ManualPointSource：停止时保存坐标，运行中立即补发一条', () async {
+    final provider = SimulatedLocationProvider(
+      interval: const Duration(seconds: 1),
+    );
+    expect(provider, isA<ManualPointSource>());
+    final source = provider as ManualPointSource;
+    source.setManualPoint(39.991863, 116.30988);
+
+    final samples = <LocationSample>[];
+    final sub = provider.samples.listen(samples.add);
+    await provider.start();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(samples, isNotEmpty);
+    expect(samples.last.latitude, closeTo(39.991863, 1e-9));
+    expect(samples.last.longitude, closeTo(116.30988, 1e-9));
+
+    final before = samples.length;
+    source.setManualPoint(39.9900, 116.3100);
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(samples.length, before + 1);
     expect(samples.last.latitude, closeTo(39.9900, 1e-9));
 
     await sub.cancel();
