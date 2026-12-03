@@ -21,8 +21,10 @@
 | `client/lib/features/collection/collection_tabs.dart` | 新增 | `DexTab`、`BagTab`：只监听 `CollectionState`，无数据时用三态组件（`LoadingView` / `ErrorView` / `EmptyView`） |
 | `client/lib/features/home_shell.dart` | 修改 | 删掉 `_collected/_totalSpecies/_dex/_bag` 四个分散字段；创建并持有 `CollectionState`；四个页面各用一个 `ListenableBuilder` 订阅它 |
 | `client/lib/features/capture/capture_controller.dart` | 修改 | 可选注入 `CollectionState`：答对后调一次 `state.refresh()`，成功页数字与四处同源；未注入时保持原行为（答题骨架/独立演示） |
+| `client/lib/features/map/map_home_page.dart` | 修改 | 透传共享状态给答题控制器（真实地图里答对同样只刷新那一份） |
 | `client/test/features/collection_state_test.dart` | 新增 | 6 例：写入三块数据、仅概览、并发合并、通知次数、失败保留旧数据、dispose 后不发请求 |
 | `client/test/features/collection_sync_test.dart` | 新增 | 2 例：答对后四处同时更新且请求数正确；答错返回不刷新、不多发请求 |
+| `client/test/capture/capture_controller_test.dart` | 修改 | 1 例：注入共享状态时答对只刷新那一份，不再单独取概览 |
 
 `capture_page.dart`、`map_page.dart`、`profile_page.dart`、`collection_page.dart` 均未改。
 
@@ -44,7 +46,8 @@
 | 场景 | 行为 |
 |---|---|
 | 启动 | `HomeShell.initState` 建状态，`_connect()` 里刷新一次：`summary` → `dex` → `bag` → `nearby` |
-| 答对后 | `CaptureController` 在 `CaptureCaptured` 之前调一次 `state.refresh()`；四个页面同时收到通知 |
+| 答对后（地图页） | `CaptureController` 在 `CaptureCaptured` 之前调一次 `state.refresh()`；四个页面同时收到通知 |
+| 答对后（真实地图页） | `MapHomePage` 透传同一个 `CollectionState`，同样只刷新一次；返回外壳时不再重复请求 |
 | 答题页返回 | 只补 `nearby`，不再重复拉收藏（`collection_sync_test` 断言 `summary` 总共 2 次） |
 | 答错返回 | 不刷新收藏，数字不变、请求数不变 |
 | 并发调用 `refresh()` | 合并为同一份请求（返回同一个 Future） |
@@ -84,6 +87,8 @@ flutter --no-version-check test --no-pub        # 151 passed, 3 skipped（真实
 - `home_shell.dart`（最近提交：闫昕 `df3f0d7`）：12-03 的“四处页面”都挂在这个外壳里，
   共享状态只能在外壳这一层持有，所以必须改。改动集中在状态字段与四个页签的构建方式，
   没有改地图/自习/导航的行为。
+- `map_home_page.dart`（闫昕 `df3f0d7`）：只加了一个可选 `collectionState` 参数并传给
+  `CaptureController`；不传时行为与原来一致。
 - `capture_controller.dart`（我自己的文件）：只加了可选 `collectionState` 与
   `_refreshCollection()`，不传时行为与原来完全一致（`capture_controller_test.dart` 全过）。
 - `collection_page.dart`（闫昕）：**未改**。「我的收藏」保持“打开即加载”，打开时拿到的

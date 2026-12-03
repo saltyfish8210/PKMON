@@ -447,16 +447,14 @@ class _HomeShellState extends State<HomeShell> {
                               ),
                       onOpenMap: widget.accountClient == null
                           ? null
-                          : () async {
-                              await Navigator.of(context).push(
+                          : () => Navigator.of(context).push(
                                 MaterialPageRoute<void>(
-                                  builder: (_) => MapHomePage(client: widget.accountClient!),
+                                  builder: (_) => MapHomePage(
+                                    client: widget.accountClient!,
+                                    collectionState: _collection,
+                                  ),
                                 ),
-                              );
-                              // 真实地图里答对后回到外壳：这里补一次，
-                              // 四个页签的数字随之一起更新。
-                              if (mounted) await _collection?.refresh();
-                            },
+                              ),
                       onLogout: widget.onLogout,
                     ),
                   ),

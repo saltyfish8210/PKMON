@@ -10,6 +10,7 @@ import '../../data/api/capture_api.dart';
 import '../../data/api/collection_api.dart';
 import '../capture/capture_controller.dart';
 import '../capture/capture_page.dart' as capture;
+import '../collection/collection_state.dart';
 import 'map_scaffold.dart';
 import 'nearby_spirits.dart';
 
@@ -20,9 +21,17 @@ import 'nearby_spirits.dart';
 ///   * 精灵位置来自 `GET /api/v1/capture/nearby`（服务端返回区域中心坐标）；
 ///   * 点精灵 → 走真实答题接口 → 收录后自动刷新附近列表。
 class MapHomePage extends StatefulWidget {
-  const MapHomePage({super.key, required this.client, this.initialCenter});
+  const MapHomePage({
+    super.key,
+    required this.client,
+    this.collectionState,
+    this.initialCenter,
+  });
 
   final ApiClient client;
+
+  /// 外壳的收藏共享状态；传入后答对即刷新它，四个页签一起变（12-03）。
+  final CollectionState? collectionState;
 
   /// 初始中心；不传时按第一个校园地点（图书馆）。
   final LatLng? initialCenter;
@@ -77,6 +86,7 @@ class _MapHomePageState extends State<MapHomePage> {
     final controller = CaptureController(
       captureApi: HttpCaptureApi(widget.client),
       collectionApi: HttpCollectionApi(widget.client),
+      collectionState: widget.collectionState,
     );
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
