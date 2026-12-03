@@ -71,16 +71,43 @@
 ```
 cd client
 flutter --no-version-check analyze --no-pub     # No issues found!
-flutter --no-version-check test --no-pub        # 151 passed, 3 skipped（真实后端用例默认跳过）
+flutter --no-version-check test --no-pub        # 152 passed, 3 skipped（真实后端用例默认跳过）
 ```
 
-- 新增 8 例全部通过；`test/features/stage4_shell_test.dart`（四页同一批响应、请求顺序
+- 新增 9 例全部通过；`test/features/stage4_shell_test.dart`（四页同一批响应、请求顺序
   `summary,dex,bag,nearby`）在重构后**未改一行**仍然通过，说明对外行为与请求序列没变。
 - 新增的 `collection_sync_test.dart` 就是手册判定标准的自动化版本：点「遇见攻城狮」→
   答对 →「返回地图」→ 依次切四个页签，断言 `收集 1 / 8`、`图鉴 1 / 8`、`我的精灵 · 1 只`、
   `1 / 8` 同时出现，且全程没有点任何刷新按钮。
-- 未执行：真机定位（本机无 Android SDK/设备）、真实后端联调（需起 4180 服务 + MySQL）、
-  演示包重新打包。
+
+### 6.1 真实浏览器自动化验收（已跑通）
+
+用 dev profile 起真实后端 + `flutter build web` 打进 jar，再用 Chrome CDP 驱动网页版
+（脚本在 `ui-harness`，见交付说明；不进仓库）：
+
+1. 全新账号 `accept01` 登录 → 地图 `收集 0 / 8`、我的 `0 / 8`；
+2. 我的 →「打开校园地图（附近精灵）」→ 真地图出现「攻城狮 · 图书馆 · 距你 0 米」；
+3. 点它 → 答题 → 选 A →「成为伙伴了！已收集 1 / 8 种，累计捕获 1 次」；
+4.「返回地图」→ 返回外壳，**全程没有点刷新**：
+   - 我的 `已收集种类 1 / 8`；
+   - 图鉴 `图鉴 1 / 8`，攻城狮 `×1`，其余 `未收录`；
+   - 我的精灵 `我的精灵 · 1 只`，攻城狮 `×1`；
+   - 地图 `收集 1 / 8`。
+5. 网络（CDP 记录）：
+   - `/collection/*` 总共 6 次 = 启动 1 组（summary/dex/bag）+ 捕获 1 组（summary/dex/bag）；
+   - 之后切换四个页签 **0 次**新的收藏请求；
+   - `/capture/*`：nearby → nearby → challenge → answer → nearby。
+
+证据（截图）：`docs/stage4/evidence/ui-accept-1203/`
+- `01-before-map.png`（捕获前 0/8）、`02-success.png`（成为伙伴了）、
+  `03-profile-after.png`（我的 1/8）、`04-dex.png`（图鉴 1/8 + ×1）、
+  `05-bag.png`（我的精灵 · 1 只）、`06-map-after.png`（收集 1/8）。
+
+### 6.2 未执行
+
+- 真机定位（本机无 Android SDK/设备）、演示包重新打包。
+- 界面级“答错不刷新”只由组件用例覆盖，未再跑一遍浏览器自动化（题目随机，需人工选错）。
+
 
 ## 七、跨模块改动说明（请 owner 过目）
 
