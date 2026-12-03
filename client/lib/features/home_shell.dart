@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../core/tokens.dart';
 import '../models/sprite.dart';
-import '../data/model/collection_models.dart';
 import '../widgets/error_banner.dart';
 import '../data/api/api_client.dart';
 import '../data/api/collection_api.dart';
 import '../data/api/collection_detail_api.dart';
 import 'collection/collection_page.dart';
+import 'collection/collection_state.dart';
+import 'collection/collection_tabs.dart';
 import 'map_page.dart';
 import 'profile_page.dart';
 import 'study/study_page.dart';
@@ -56,9 +57,11 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   Map<String, dynamic>? _marker;
-  DexView? _dex;
-  BagView? _bag;
   int _tab = 0;
+
+  /// 账号收藏的唯一副本：地图、图鉴、背包、统计四处都从这里取数。
+  /// 演示模式（未登录）没有账号客户端，保持为 null。
+  CollectionState? _collection;
 
   static const String _studyRegion = 'library_entrance';
   SimulatedLocationProvider? _sim;
@@ -86,15 +89,17 @@ class _HomeShellState extends State<HomeShell> {
   /// 后端健康检查返回的文本
   String get _hello => '账号收藏 · 模拟定位';
 
-  /// 已捕获种类数。**用后端返回的值**，不再像旧版那样本地写死 `captured ? 1 : 0`。
-  int _collected = 0;
-
-  /// 总种类数，同样来自后端
-  int _totalSpecies = 0;
-
   @override
   void initState() {
     super.initState();
+    final client = widget.accountClient;
+    if (client != null) {
+      // 收藏状态跟外壳同生共死：登录态变化时整个外壳重建，状态自然换新。
+      _collection = CollectionState(
+        api: HttpCollectionApi(client),
+        detail: HttpCollectionDetailApi(client),
+      );
+    }
     _connect();
   }
 
@@ -102,6 +107,7 @@ class _HomeShellState extends State<HomeShell> {
   void dispose() {
     _simSub?.cancel();
     _sim?.dispose();
+    _collection?.dispose();
     super.dispose();
   }
 
@@ -145,18 +151,9 @@ class _HomeShellState extends State<HomeShell> {
   Future<void> _refresh() async {
     final client = widget.accountClient;
     if (client == null) return;
-    final detail = HttpCollectionDetailApi(client);
-    final summary = await HttpCollectionApi(client).summary();
-    final dex = await detail.dex();
-    final bag = await detail.bag();
+    // 四个页面共用的数据只在这里取一次。
+    await _collection?.refresh();
     await _refreshNearby(_latitude, _longitude);
-    if (!mounted) return;
-    setState(() {
-      _collected = summary.collectedSpeciesCount;
-      _totalSpecies = summary.totalSpeciesCount;
-      _dex = dex;
-      _bag = bag;
-    });
   }
 
   /// 在地图上开始自习任务：创建任务 → 模拟样本持续上报 → 达标生成遭遇。
@@ -256,6 +253,7 @@ class _HomeShellState extends State<HomeShell> {
     final controller = CaptureController(
       captureApi: HttpCaptureApi(client),
       collectionApi: HttpCollectionApi(client),
+      collectionState: _collection,
     );
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -270,7 +268,11 @@ class _HomeShellState extends State<HomeShell> {
     controller.dispose();
     if (!mounted) return;
     if (captured) setState(() => _capturedName = name);
-    await _connect();
+    await _action(() async {
+      // 答对时控制器已经在共享状态上刷新过一次（四个页面同时变），
+      // 这里只补附近精灵，避免同一份数据再打一次请求。
+      await _refreshNearby(_latitude, _longitude);
+    });
   }
 
   Widget _studyBanner(BuildContext context) {
@@ -330,6 +332,20 @@ class _HomeShellState extends State<HomeShell> {
     if (mounted) await _connect();
   }
 
+  /// 让一个页面订阅同一份 [CollectionState]。
+  ///
+  /// 演示模式（没有账号客户端）没有共享状态，按默认值构建一次即可。
+  Widget _withCollection(
+    Widget Function(BuildContext context, CollectionState? state) builder,
+  ) {
+    final state = _collection;
+    if (state == null) return builder(context, null);
+    return ListenableBuilder(
+      listenable: state,
+      builder: (context, _) => builder(context, state),
+    );
+  }
+
   // ============================================================ 界面
 
   @override
@@ -356,74 +372,93 @@ class _HomeShellState extends State<HomeShell> {
               child: IndexedStack(
                 index: _tab,
                 children: [
-                  Stack(
-                    children: [
-                      MapPage(
-                        locationLabel: _studyOutside ? '区域外（模拟）' : '图书馆入口（模拟）',
-                        nearby: _marker != null,
-                        captured: _marker == null && _studyTaskId != null && _capturedName != null,
-                        taskRunning: _studyTaskId != null,
-                        actionEnabled: !_busy && !_studyBusy && widget.accountClient != null,
-                        collected: _collected,
-                        totalSpecies: _totalSpecies,
-                        helloText: _hello,
-                        spriteAsset: _marker == null ? AppAssets.spiritPlaceholder : 'assets/sprites/${_marker!['iconKey']}.png',
-                        spriteLabel: _marker?['name'] as String? ?? _capturedName ?? '附近精灵',
-                        onExplore: _studyTaskId == null ? _startStudyOnMap : _connect,
-                        onCapture: _openStudyChallenge,
-                        onGoToDex: () => setState(() => _tab = 1),
-                        onTasks: _openTasks,
-                      ),
-                      if (_studyTaskId != null)
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          top: 0,
-                          child: _studyBanner(context),
+                  // 1. 地图：底部面板的「收集 X / Y」来自共享状态
+                  _withCollection(
+                    (context, state) => Stack(
+                      children: [
+                        MapPage(
+                          locationLabel: _studyOutside ? '区域外（模拟）' : '图书馆入口（模拟）',
+                          nearby: _marker != null,
+                          captured: _marker == null && _studyTaskId != null && _capturedName != null,
+                          taskRunning: _studyTaskId != null,
+                          actionEnabled: !_busy && !_studyBusy && widget.accountClient != null,
+                          collected: state?.summary?.collectedSpeciesCount ?? 0,
+                          totalSpecies: state?.summary?.totalSpeciesCount ?? 0,
+                          helloText: _hello,
+                          spriteAsset: _marker == null ? AppAssets.spiritPlaceholder : 'assets/sprites/${_marker!['iconKey']}.png',
+                          spriteLabel: _marker?['name'] as String? ?? _capturedName ?? '附近精灵',
+                          onExplore: _studyTaskId == null ? _startStudyOnMap : _connect,
+                          onCapture: _openStudyChallenge,
+                          onGoToDex: () => setState(() => _tab = 1),
+                          onTasks: _openTasks,
                         ),
-                    ],
+                        if (_studyTaskId != null)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            top: 0,
+                            child: _studyBanner(context),
+                          ),
+                      ],
+                    ),
                   ),
-                  ListView(children: [
-                    ListTile(title: Text('图鉴 $_collected / $_totalSpecies')),
-                    for (final entry in _dex?.entries ?? <DexEntry>[])
-                      ListTile(leading: Image.asset(entry.imageKey, width: 44), title: Text('${entry.catalogNumber}. ${entry.name}'),
-                          subtitle: Text(entry.description), trailing: Text(entry.captured ? '×${entry.count}' : '未收录')),
-                  ]),
-                  ListView(children: [
-                    ListTile(title: Text('我的精灵 · ${_bag?.totalCount ?? 0} 只')),
-                    for (final entry in _bag?.entries ?? <BagEntry>[])
-                      ListTile(title: Text(entry.name), trailing: Text('×${entry.count}')),
-                  ]),
-                  ProfilePage(
-                    collected: _collected,
-                    totalSpecies: _totalSpecies,
-                    taskRunning: _studyTaskId != null,
-                    helloText: _hello,
-                    busy: _busy,
-                    onReset: _connect,
-                    onTasks: _openTasks,
-                    nickname: widget.nickname,
-                    onOpenStudy: _openTasks,
-                    onOpenCollection: widget.accountClient == null
-                        ? null
-                        : () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => CollectionPage(
-                                  api: HttpCollectionApi(widget.accountClient!),
-                                  detail: HttpCollectionDetailApi(
-                                    widget.accountClient!,
+                  // 2. 图鉴：只监听共享状态，自己不请求
+                  _withCollection(
+                    (context, state) => state == null
+                        ? ListView(children: [
+                            ListTile(title: Text('图鉴 0 / 0')),
+                          ])
+                        : DexTab(state: state),
+                  ),
+                  // 3. 背包：同上
+                  _withCollection(
+                    (context, state) => state == null
+                        ? ListView(children: [
+                            ListTile(title: Text('我的精灵 · 0 只')),
+                          ])
+                        : BagTab(
+                            state: state,
+                            onGoToMap: () => setState(() => _tab = 0),
+                          ),
+                  ),
+                  // 4. 我的（统计）：同样从共享状态取「已收集种类」
+                  _withCollection(
+                    (context, state) => ProfilePage(
+                      collected: state?.summary?.collectedSpeciesCount ?? 0,
+                      totalSpecies: state?.summary?.totalSpeciesCount ?? 0,
+                      taskRunning: _studyTaskId != null,
+                      helloText: _hello,
+                      busy: _busy,
+                      onReset: _connect,
+                      onTasks: _openTasks,
+                      nickname: widget.nickname,
+                      onOpenStudy: _openTasks,
+                      onOpenCollection: widget.accountClient == null
+                          ? null
+                          : () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => CollectionPage(
+                                    api: HttpCollectionApi(widget.accountClient!),
+                                    detail: HttpCollectionDetailApi(
+                                      widget.accountClient!,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                    onOpenMap: widget.accountClient == null
-                  ? null
-                  : () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => MapHomePage(client: widget.accountClient!),
-                        ),
-                      ),
-              onLogout: widget.onLogout,
+                      onOpenMap: widget.accountClient == null
+                          ? null
+                          : () async {
+                              await Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => MapHomePage(client: widget.accountClient!),
+                                ),
+                              );
+                              // 真实地图里答对后回到外壳：这里补一次，
+                              // 四个页签的数字随之一起更新。
+                              if (mounted) await _collection?.refresh();
+                            },
+                      onLogout: widget.onLogout,
+                    ),
                   ),
                 ],
               ),
