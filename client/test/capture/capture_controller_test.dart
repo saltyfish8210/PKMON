@@ -4,6 +4,7 @@ import 'package:pkmon_app/data/fakes/fakes.dart';
 import 'package:pkmon_app/data/model/capture_models.dart';
 import 'package:pkmon_app/data/model/collection_models.dart';
 import 'package:pkmon_app/features/capture/capture_controller.dart';
+import 'package:pkmon_app/features/collection/collection_state.dart';
 
 ChallengeView makeChallenge() => ChallengeView(
       challengeId: 'c1',
@@ -181,6 +182,29 @@ void main() {
 
     expect(controller.state.value, isA<CaptureExpired>());
     controller.dispose();
+  });
+
+  test('注入共享状态时，答对只刷新那一份、不再单独取概览', () async {
+    final collection = makeCollection();
+    final shared = CollectionState(api: collection);
+    final controller = CaptureController(
+      captureApi: FakeCaptureApi(
+        challengeResponse: makeChallenge(),
+        defaultAnswer: correctResult(),
+      ),
+      collectionApi: collection,
+      collectionState: shared,
+      newRequestId: () => 'req-shared',
+    );
+
+    await controller.load('s1');
+    await controller.submit('A');
+
+    expect(controller.state.value, isA<CaptureCaptured>());
+    expect(shared.summary?.captureCount, 1);
+    expect(collection.calls, 1);
+    controller.dispose();
+    shared.dispose();
   });
 
   test('提交中重复点击只发出一次作答', () async {

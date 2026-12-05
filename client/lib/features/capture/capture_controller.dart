@@ -6,6 +6,7 @@ import '../../data/api/collection_api.dart';
 import '../../data/api/request_id.dart';
 import '../../data/model/capture_models.dart';
 import '../../data/model/collection_models.dart';
+import '../collection/collection_state.dart';
 
 sealed class CaptureUiState {
   const CaptureUiState();
@@ -74,11 +75,17 @@ class CaptureController {
   CaptureController({
     required this.captureApi,
     required this.collectionApi,
+    this.collectionState,
     this.newRequestId = defaultRequestIdGenerator,
   });
 
   final CaptureApi captureApi;
   final CollectionApi collectionApi;
+
+  /// 外壳的收藏共享状态。给了就刷新那一份（地图/图鉴/背包/统计一起变），
+  /// 没给（例如独立演示）就自己取一次概览，供成功页显示。
+  final CollectionState? collectionState;
+
   final RequestIdGenerator newRequestId;
 
   final ValueNotifier<CaptureUiState> _state =
@@ -137,7 +144,7 @@ class CaptureController {
       );
       if (_disposed) return;
       if (result.captured) {
-        final summary = await _safeSummary();
+        final summary = await _refreshCollection();
         if (_disposed) return;
         _emit(CaptureCaptured(
           captureRecordId: result.captureRecordId!,
@@ -171,7 +178,18 @@ class CaptureController {
     }
   }
 
-  Future<CollectionSummary?> refreshSummary() => _safeSummary();
+  Future<CollectionSummary?> refreshSummary() => _refreshCollection();
+
+  /// 捕获成功后的收藏刷新：优先更新外壳的共享状态（四个页面一起变），
+  /// 没有共享状态时才自己取一次概览。
+  Future<CollectionSummary?> _refreshCollection() async {
+    final state = collectionState;
+    if (state != null) {
+      await state.refresh();
+      return state.summary;
+    }
+    return _safeSummary();
+  }
 
   void dispose() {
     _disposed = true;
@@ -217,7 +235,7 @@ class CaptureController {
       if (_disposed) return;
       switch (status.status) {
         case ChallengeStatusKind.captured:
-          final summary = await _safeSummary();
+          final summary = await _refreshCollection();
           if (_disposed) return;
           _emit(CaptureCaptured(
             captureRecordId: status.captureRecordId!,
@@ -259,7 +277,7 @@ class CaptureController {
       );
       if (_disposed) return;
       if (result.captured) {
-        final summary = await _safeSummary();
+        final summary = await _refreshCollection();
         if (_disposed) return;
         _emit(CaptureCaptured(
           captureRecordId: result.captureRecordId!,
