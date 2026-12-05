@@ -1,0 +1,16 @@
+﻿v19 交付包验收记录 —— 2026-12-05 13:54
+包：04_Demo/pkmon-demo-v19，jar SHA256=9CC0735FB226C8E90DEEEAF844E00B94AC0DB0082464F1B80D044F36369C33D7
+命令：python docs/stage4/evidence/v19_acceptance.py（对 4191 实例）
+
+[PASS] 01 注册（4 位密码）  HTTP 200
+[PASS] 02 登录拿 token  HTTP 200
+[PASS] 03 创建自习任务  HTTP 200
+[PASS] 04 驻留达标生成遭遇  spawnId=46769649
+[PASS] 05 附近精灵接口  1 条
+[PASS] 06 取题（不含正确答案）  3 个选项
+[PASS] 07 答题收录  result=CORRECT record=74a0a0b2
+[PASS] 08 收藏三处口径一致  summary=1种/1次 dex=1种 bag=1种/1次
+[PASS] 09 统计三口径合计 = 收录总数  week=1 region=1 species=1
+[PASS] 10 轨迹接口返回有序点集  8 点 valid=8
+
+合计：10 PASS / 0 FAIL
