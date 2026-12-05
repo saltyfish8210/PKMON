@@ -24,16 +24,17 @@ def uid():
     return str(uuid.uuid4())
 
 def call(method, route, body=None, sample=None, expected=0):
-    command = ['curl', '--silent', '--show-error', '--max-time', '20', '--noproxy', '*', '-X', method, args.base + route]
+    command = ['curl', '--silent', '--show-error', '--max-time', '20', '--noproxy', '*', '--write-out', '\n%{http_code}', '-X', method, args.base + route]
     if token:
         command += ['-H', 'Authorization: Bearer ' + token]
     if body is not None:
         command += ['-H', 'Content-Type: application/json', '--data-binary', '@-']
     raw = subprocess.run(command, input=json.dumps(body).encode() if body is not None else None,
                          stdout=subprocess.PIPE, check=True).stdout
-    reply = json.loads(raw)
-    if reply['code'] != expected:
-        raise RuntimeError(f'{method} {route}: {reply}')
+    content, http_status = raw.rsplit(b'\n', 1)
+    reply = json.loads(content)
+    if int(http_status) != (expected // 100 if expected else 200) or reply['code'] != expected:
+        raise RuntimeError(f'{method} {route}: HTTP {http_status.decode()}, code={reply.get("code")}')
     if sample:
         snapshots[sample] = reply
     return reply['data']
@@ -74,6 +75,8 @@ try:
     require(not markers(LIBRARY_LAT + 0.0019) and markers(radius=0), 'outside 200m / exact center')
     token = other
     require(not markers(), 'owner isolation')
+    call('POST', '/capture/challenge', {'spawnId': spawn}, expected=40401)
+    call('GET', '/capture/nearby?lat=91&lng=0&radius=200', expected=40001)
     token = owner
     seen = []
     for index in range(11):
@@ -89,7 +92,9 @@ try:
         result = call('POST', '/capture/answer', payload, 'answer' if not index else None)
         require(result['result'] == 'CORRECT' and result == call('POST', '/capture/answer', payload), 'answer replay')
         if not index:
-            call('POST', '/capture/status', {'challengeId':challenge['challengeId']}, 'status')
+            status = call('POST', '/capture/status', {'challengeId':challenge['challengeId']}, 'status')
+            require(status == call('GET', '/capture/challenges/' + challenge['challengeId']), 'legacy status alias')
+            call('POST', '/capture/challenge', {'spawnId': spawn}, expected=40903)
             require(not markers(), 'captured marker removed')
             summary = call('GET', '/collection/summary', sample='summary')
             dex = call('GET', '/collection/dex', sample='dex')

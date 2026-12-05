@@ -47,10 +47,12 @@ class CommonFoundationTest {
     }
 
     @Test
-    @DisplayName("空库迁移：V1 初始结构、V2 驻留表、V3 种子均已由 Flyway 按序成功应用")
+    @DisplayName("空库迁移：Flyway 按序应用 V1 至 V8")
     void emptyDatabaseMigrated() {
         var applied = flyway.info().applied();
-        assertEquals(7, applied.length);
+        assertEquals(8, applied.length);
+        assertEquals("V8__fix_legacy_region_center.sql", applied[7].getScript());
+        assertEquals("V4__seed_study_spirit.sql", applied[3].getScript());
         assertEquals("V7__region_events.sql", applied[6].getScript());
         assertEquals("V6__seed_campus_regions.sql", applied[5].getScript());
         assertEquals("V5__seed_catalog_full.sql", applied[4].getScript());
