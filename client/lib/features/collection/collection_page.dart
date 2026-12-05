@@ -5,6 +5,7 @@ import '../../data/api/api_failure.dart';
 import '../../data/api/collection_api.dart';
 import '../../data/api/collection_detail_api.dart';
 import '../../data/model/collection_models.dart';
+import '../../widgets/state_views.dart';
 
 /// 收藏页：概览 + 图鉴 + 背包。
 ///
@@ -75,28 +76,12 @@ class _CollectionPageState extends State<CollectionPage> {
           future: _future,
           builder: (context, snapshot) {
             if (snapshot.connectionState != ConnectionState.done) {
-              return const Center(child: CircularProgressIndicator());
+              return const StateView.loading(message: '正在读取收藏…');
             }
             if (snapshot.hasError) {
               final error = snapshot.error;
               final message = error is ApiFailure ? error.message : '加载失败，请重试';
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.captureSide),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        message,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: AppColors.secondaryText),
-                      ),
-                      const SizedBox(height: AppSpacing.base * 4),
-                      FilledButton(onPressed: _reload, child: const Text('重试')),
-                    ],
-                  ),
-                ),
-              );
+              return StateView.error(message: message, onAction: _reload);
             }
             final data = snapshot.data!;
             return ListView(
