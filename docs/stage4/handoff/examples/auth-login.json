@@ -1,0 +1,13 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "token": "<REDACTED>",
+    "expiresAt": "2026-12-05T15:12:48.896951500Z",
+    "user": {
+      "userId": "a73be8a9-c44f-4302-8a6c-2775cb433a88",
+      "username": "m06_4da48ff9_265",
+      "nickname": "接口验收"
+    }
+  }
+}

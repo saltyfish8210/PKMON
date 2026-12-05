@@ -1,0 +1,15 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "challengeId": "a6064b8f-04ca-43d1-877a-9b42e1b6bf5e",
+    "status": "CAPTURED",
+    "captureRecordId": "20cb1181-711d-4075-9063-e3f0d6824489",
+    "expiresAt": "2026-12-05T07:17:53.059694Z",
+    "lastAttempt": {
+      "requestId": "3c52adfd-47ce-4707-b3c3-02791d076b38",
+      "result": "CORRECT",
+      "submittedAt": "2026-12-05T07:12:53.183734Z"
+    }
+  }
+}

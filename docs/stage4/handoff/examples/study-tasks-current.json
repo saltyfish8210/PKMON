@@ -1,0 +1,17 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "task": {
+      "taskId": "cc8f641f-c055-4f68-8840-a3123210f961",
+      "regionId": "library_entrance",
+      "status": "WAITING",
+      "pauseReason": null,
+      "effectiveSeconds": 0,
+      "requiredSeconds": 2,
+      "spawnId": null,
+      "serverTime": "2026-12-05T07:12:49.258153200Z",
+      "locationSource": "SIMULATED"
+    }
+  }
+}
