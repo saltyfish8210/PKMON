@@ -27,6 +27,7 @@ import argparse
 import datetime
 import json
 import os
+from pathlib import Path
 import sys
 import time
 import urllib.error
@@ -35,17 +36,12 @@ import uuid
 
 DEFAULT_BASE = "http://127.0.0.1:4191/api/v1"
 REGION_ID = "library_entrance"  # api.md 示例区域
-SAMPLE_LAT = 39.9042            # 区域坐标系 GCJ02
-SAMPLE_LNG = 116.4074
+SAMPLE_LAT = 39.991863            # 区域坐标系 GCJ02
+SAMPLE_LNG = 116.309880
 SAMPLE_ACCURACY = 8
 REQUIRED_RESULT = "CORRECT"     # api.md：data.result="CORRECT"
 
-# 固定题库答案（questionId -> optionId）。
-# 与 server/src/main/resources/catalog/stage4.json 对齐；拿到更多固定题后往这里加，
-# 或用 --answers 文件扩展，避免“今天过明天挂”。
-ANSWER_TABLE = {
-    "study_spirit_001": "A",  # 连续学习 25 分钟后休息 5 分钟 → 番茄工作法
-}
+CATALOG = Path(__file__).resolve().parents[3] / "server/src/main/resources/catalog/stage4.json"
 
 
 def short(value):
@@ -91,7 +87,8 @@ def http_call(method, url, body=None, token=None, timeout=30):
 class E2E:
     def __init__(self, base, answers=None, interval=1.2, max_samples=15):
         self.base = base.rstrip("/")
-        self.answers = dict(ANSWER_TABLE)
+        questions = json.loads(CATALOG.read_text(encoding="utf-8"))["questions"]
+        self.answers = {question["questionId"]: question["correctOptionId"] for question in questions}
         if answers:
             self.answers.update(answers)
         self.interval = interval
@@ -112,7 +109,7 @@ class E2E:
 
     # 01 注册
     def step_register(self):
-        stamp = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
+        stamp = datetime.datetime.now().strftime("%y%m%d%H%M%S")
         self.username = "e2e_%s_%s" % (stamp, uuid.uuid4().hex[:6])
         self.password = uuid.uuid4().hex[:8]  # 8 位
         data = self._call("POST", "/auth/register", {
@@ -134,7 +131,7 @@ class E2E:
         self.token = data.get("token")
         if not self.token:
             raise AssertionError("返回里没有 token")
-        return True, "token=%s" % short(self.token)
+        return True, "已取得会话"
 
     # 03 驻留达标
     def step_dwell(self):
@@ -181,10 +178,10 @@ class E2E:
             raise AssertionError("取题返回里没有 challengeId")
         option_id = self.answers.get(question_id)
         if not option_id:
-            raise AssertionError("固定答案表里没有 questionId=%s，请补充 ANSWER_TABLE 或 --answers" % question_id)
+            raise AssertionError("固定答案表里没有 questionId=%s，请核对固定目录或 --answers" % question_id)
         data = self._call("POST", "/capture/answer", {
             "challengeId": challenge_id,
-            "requestId": "answer-001",
+            "requestId": str(uuid.uuid4()),
             "optionId": option_id,
         }, token=self.token)
         if data.get("result") == REQUIRED_RESULT or data.get("status") == "CAPTURED":

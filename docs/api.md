@@ -1,6 +1,6 @@
 # PKMon M06 · 接口手册
 
-基线：`stage3@e4a6ccb`。账号为公共前置；业务分自习、捕获、收藏三组。下文相对路由的统一前缀为 `/api/v1`。除注册、登录外，均传 `Authorization: Bearer <token>`。成功 HTTP 200 且 `code=0`；错误码表在文末。
+M06 原始基线：`stage3@e4a6ccb`；2026-12-05 已按 `main@06b629f`、V1–V8 复核。账号为公共前置；业务分自习、捕获、收藏三组。下文相对路由的统一前缀为 `/api/v1`。除注册、登录外，均传 `Authorization: Bearer <token>`。成功 HTTP 200 且 `code=0`；错误码表在文末。
 
 ## 从空库复现
 
@@ -17,7 +17,7 @@ java -jar target/pkmon-server-0.1.0.jar --spring.profiles.active=dev --server.po
 
 ## 统计和出题口径
 
-图鉴分母是目录物种数；已收种类数等于背包条目数；收录总只数等于背包各条目数量之和。不要把“种”和“只”直接比较。附近接口只列已生成的遭遇，不会因查询而发奖。地图用模拟定位，显示最近一个标记；接口返回所有匹配项。
+图鉴分母是目录物种数；已收种类数等于背包条目数；收录总只数等于背包各条目数量之和。不要把“种”和“只”直接比较。附近接口只列已生成的遭遇，不会因查询而发奖。本地验收使用模拟定位；接口返回所有匹配项，客户端按各项经纬度绘制标记。
 
 固定数据集：`server/src/main/resources/catalog/stage4.json`，包含归属物种、选项和标准答案，仅供服务端/测试使用。V5 补齐既有 V3/V4，不修改旧迁移；`Stage4CatalogTest` 逐项比对。首次出该物种的基础题（新账号第一题）；其后优先从该物种未在最近九个挑战内出现的题中随机选择，耗尽才从公共题池补位，所以连续十次新挑战不重复。重开同一有效挑战不是重新抽题。尚无独立美术的物种复用现有占位图，不返回不存在的资源键。
 
@@ -373,14 +373,7 @@ curl -sS -X POST "$BASE/auth/logout" -H "Authorization: Bearer $TOKEN" -H "Conte
 
 ### 错误码
 
-| code | 含义 | 触发场景 |
-|------|------|----------|
-| 0 | 成功 | — |
-| 40001 | 参数错误 | 缺参数、JSON 不合法、类型不匹配 |
-| 40101 | 未认证 | 缺 Authorization、token 无效或已撤销 |
-| 40401 | 接口或资源不存在 | 路径不存在、任务/挑战编号查不到 |
-| 50000 | 服务器内部错误 | 未分类异常（服务端日志可见原因） |
-| 50301 | 认证服务暂不可用 | 历史坑：data 目录只读导致 H2 只读。11-28 起启动自检直接拦截该场景，正常情况不再出现 |
+按上文[统一错误码表](#错误码)和每个路由的业务分支处理；不要仅凭 HTTP 200 或 message 判定成功。
 
 ## 2. 启动自检（胡豪，11-28 交付）
 
@@ -415,40 +408,13 @@ curl -sS -X POST "$BASE/auth/logout" -H "Authorization: Bearer $TOKEN" -H "Conte
 
 错误：用户名已存在 / 密码不符等按统一信封返回业务码，不下发堆栈。
 
-## 4. 收藏接口（口径统一，胡豪 11-30 交付）
+## 4. 收藏、捕获、自习联调索引
 
-**口径规则：账号收藏记录（capture_records）是唯一数据来源。** 同一账号依次调下面三个接口，数字必须互相对得上：
+字段和请求示例以上半部分逐路由清单为准。[M06 接口交接](stage4/handoff/api-contract-孙虹毅.md)含 15 份同一轮联调的响应。
 
-- `summary.collectedSpeciesCount == dex.collectedSpeciesCount == 去重物种数`
-- `summary.captureCount == bag.captureCount == 收录记录条数`
-- `Σ dex.entries[].captureCount == bag.captureCount`
-
-一致性由 `CollectionCaliberHttpTest` 卡住，改坏口径测试会失败。
-
-| 方法 | 路径 | data 结构 |
-|------|------|-----------|
-| GET | `/api/v1/collection/summary` | `{collectedSpeciesCount, totalSpeciesCount, captureCount}` |
-| GET | `/api/v1/collection/dex` | `{collectedSpeciesCount, totalSpeciesCount, entries: [{speciesId, speciesName, captureCount}]}` |
-| GET | `/api/v1/collection/bag` | `{captureCount, items: [{captureRecordId, spawnId, speciesId, speciesName, capturedAt}]}` |
-
-## 5. 遭遇与答题接口
-
-| 方法 | 路径 | 请求体 / 参数 | data |
-|------|------|----------------|------|
-| POST | `/api/v1/capture/challenge` | `{spawnId}` | `ChallengeResponse {challengeId, spawnId, speciesId, speciesName, questionId, questionText, options[{optionId,text}], expiresAt, sourceType}` |
-| POST | `/api/v1/capture/answer` | `{challengeId, requestId, optionId}` | `AnswerResponse {challengeId, requestId, result, captureRecordId, speciesId}` |
-| GET | `/api/v1/capture/challenges/{challengeId}` | — | `ChallengeStatusResponse {challengeId, status, captureRecordId, expiresAt, lastAttempt}` |
-
-约束：正确答案不下发（判题只在服务端）；`requestId` 全局唯一、可重试幂等。
-
-## 6. 自习任务接口
-
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| POST | `/api/v1/study/tasks` | `{regionId, requestId, locationSource}` → `TaskView` |
-| POST | `/api/v1/study/tasks/{taskId}/samples` | `{sampleId, sampledAt(ISO 8601 UTC), latitude, longitude, accuracyMeters, coordinateSystem, source}` → `{task, sampleAccepted, rejectionReason}` |
-| GET | `/api/v1/study/tasks/current` | 当前活动任务，无则 `task: null` |
-| POST | `/api/v1/study/tasks/{taskId}/end` | `{requestId}` → `TaskView` |
+- 收藏：`summary.collectedSpeciesCount == dex.collectedSpeciesCount == bag.speciesCount`（种）；`summary.captureCount == bag.totalCount == Σ dex.entries[].count == Σ bag.entries[].count`（只）。未收物种有图鉴条目但不在背包。统计按 week、region、species 查询。
+- 捕获：正式查询使用 `POST /capture/status`；旧 GET 状态接口兼容。答题传新操作的唯一 requestId，重试同一操作复用原值；正确选项不下发。
+- 自习：上传样本直接返回 taskId、status、spawnId、sampleAccepted、rejectionReason 等字段，并无嵌套的 task；`GET /study/tasks/current` 才返回 `data.task`。
 
 ## 7. 开发期辅助接口（仅 dev/test profile）
 
@@ -456,7 +422,7 @@ curl -sS -X POST "$BASE/auth/logout" -H "Authorization: Bearer $TOKEN" -H "Conte
 |------|------|------|
 | POST | `/api/v1/dev/spawns` | `{regionId, speciesId}` → `SpawnResponse {spawnId, regionId, speciesId, sourceType:"DEV_SIMULATED", expiresAt}` |
 
-正式包（无 profile）调用返回 40101。
+未认证返回 40101；身份有效但开发遭遇开关关闭时为 40301。旧 `/demo/*` 仅 dev 注册，不要与该接口混用。
 
 ## 8. 本地瓦片读取方式（给闫昕，胡豪 12-06 交付脚本后生效）
 
@@ -466,6 +432,6 @@ curl -sS -X POST "$BASE/auth/logout" -H "Authorization: Bearer $TOKEN" -H "Conte
 
 ## 9. 未定项（等对应负责人）
 
-- 客户端侧接口约定：孙虹毅合入后在此文件继续编号。
-- 内容数据 V5（`V5__seed_catalog_full.sql`）：孙虹毅 12-03 交付后，胡豪做空库/旧库迁移检查。
+- M06 的字段、错误码、固定题库及回归交接见 [M06 收尾交接](stage4/handoff/m06-final-孙虹毅.md)。
+- V5 内容已冻结并通过空库迁移与逐行比对；团队旧开发库的升级验收仍须由持有人对副本验证。
 - 瓦片源地址与校园范围常量：闫昕 `features/map/tile_source.dart`、`campus_points.dart` 交付后填入预拉脚本默认参数。

@@ -41,7 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 外键要求 users/spawns/challenges 行存在。每次运行先清掉本测试用户的历史数据，
  * 避免文件库累计影响计数断言。</p>
  */
-@SpringBootTest(classes = PkmonApplication.class)
+@SpringBootTest(classes = PkmonApplication.class, properties = "spring.datasource.url=jdbc:h2:mem:caliber;DB_CLOSE_DELAY=-1")
 @AutoConfigureMockMvc
 @ActiveProfiles("dev")
 class CollectionCaliberHttpTest {
@@ -68,7 +68,7 @@ class CollectionCaliberHttpTest {
 
     private final ObjectMapper json = new ObjectMapper();
 
-    /** dev 文件库跨运行持久：先清本测试用户数据，保证计数断言从零开始。 */
+    /** 各用例重置测试账号，保证计数断言从零开始。 */
     @BeforeEach
     void resetTestUsers() {
         jdbc.update("delete from capture_records where user_id in (?, ?)", USER_A, USER_B);
@@ -89,8 +89,8 @@ class CollectionCaliberHttpTest {
     @DisplayName("同一账号 summary/dex/bag 三处数字互相对得上")
     void threeViewsAgreeForSameAccount() throws Exception {
         // 两次遭遇，同一物种：收录后 物种数=1、记录数=2，最能暴露口径不一致
-        String spawnA = devSpawn();
-        String spawnB = devSpawn();
+        String spawnA = devSpawn(HEADER_A);
+        String spawnB = devSpawn(HEADER_A);
         capture(USER_A, spawnA);
         capture(USER_A, spawnB);
 
@@ -105,16 +105,18 @@ class CollectionCaliberHttpTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.collectedSpeciesCount").value(1))
-                .andExpect(jsonPath("$.data.entries.length()").value(1))
+                .andExpect(jsonPath("$.data.entries.length()").value(8))
                 .andExpect(jsonPath("$.data.entries[0].speciesId").value(SPECIES))
-                .andExpect(jsonPath("$.data.entries[0].captureCount").value(2))
+                .andExpect(jsonPath("$.data.entries[0].count").value(2))
                 .andReturn().getResponse().getContentAsString();
 
         String bag = mvc.perform(get("/api/v1/collection/bag").header("X-Dev-User", HEADER_A))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
-                .andExpect(jsonPath("$.data.captureCount").value(2))
-                .andExpect(jsonPath("$.data.items.length()").value(2))
+                .andExpect(jsonPath("$.data.totalCount").value(2))
+                .andExpect(jsonPath("$.data.speciesCount").value(1))
+                .andExpect(jsonPath("$.data.entries.length()").value(1))
+                .andExpect(jsonPath("$.data.entries[0].count").value(2))
                 .andReturn().getResponse().getContentAsString();
 
         // 独立重算派生关系，而不是只看各自字段：三处必须同源
@@ -124,14 +126,14 @@ class CollectionCaliberHttpTest {
         assertEquals(summaryData.path("collectedSpeciesCount").asInt(),
                 dexData.path("collectedSpeciesCount").asInt(), "summary 与 dex 的物种数不一致");
         assertEquals(summaryData.path("captureCount").asInt(),
-                bagData.path("captureCount").asInt(), "summary 与 bag 的收录数不一致");
+                bagData.path("totalCount").asInt(), "summary 与 bag 的收录数不一致");
         int dexCaptureSum = 0;
         for (JsonNode entry : dexData.path("entries")) {
-            dexCaptureSum += entry.path("captureCount").asInt();
+            dexCaptureSum += entry.path("count").asInt();
         }
-        assertEquals(bagData.path("captureCount").asInt(), dexCaptureSum,
+        assertEquals(bagData.path("totalCount").asInt(), dexCaptureSum,
                 "图鉴收录次数合计与背包条数不一致");
-        for (JsonNode item : bagData.path("items")) {
+        for (JsonNode item : bagData.path("entries")) {
             assertEquals(SPECIES, item.path("speciesId").asText(), "背包物种归属错误");
         }
     }
@@ -139,7 +141,7 @@ class CollectionCaliberHttpTest {
     @Test
     @DisplayName("口径按账号隔离：另一账号三处都是零")
     void caliberIsPerAccount() throws Exception {
-        String spawn = devSpawn();
+        String spawn = devSpawn(HEADER_B);
         capture(USER_B, spawn);
 
         mvc.perform(get("/api/v1/collection/summary").header("X-Dev-User", HEADER_A))
@@ -147,17 +149,17 @@ class CollectionCaliberHttpTest {
                 .andExpect(jsonPath("$.data.captureCount").value(0));
         mvc.perform(get("/api/v1/collection/dex").header("X-Dev-User", HEADER_A))
                 .andExpect(jsonPath("$.data.collectedSpeciesCount").value(0))
-                .andExpect(jsonPath("$.data.entries.length()").value(0));
+                .andExpect(jsonPath("$.data.entries.length()").value(8));
         mvc.perform(get("/api/v1/collection/bag").header("X-Dev-User", HEADER_A))
-                .andExpect(jsonPath("$.data.captureCount").value(0))
-                .andExpect(jsonPath("$.data.items.length()").value(0));
+                .andExpect(jsonPath("$.data.totalCount").value(0))
+                .andExpect(jsonPath("$.data.entries.length()").value(0));
         mvc.perform(get("/api/v1/collection/bag").header("X-Dev-User", HEADER_B))
-                .andExpect(jsonPath("$.data.captureCount").value(1));
+                .andExpect(jsonPath("$.data.totalCount").value(1));
     }
 
-    private String devSpawn() throws Exception {
+    private String devSpawn(String ownerHeader) throws Exception {
         MvcResult result = mvc.perform(post("/api/v1/dev/spawns")
-                        .header("X-Dev-User", HEADER_A)
+                        .header("X-Dev-User", ownerHeader)
                         .contentType(APPLICATION_JSON)
                         .content("{\"regionId\":\"library_entrance\",\"speciesId\":\"" + SPECIES + "\"}"))
                 .andExpect(status().isOk())
