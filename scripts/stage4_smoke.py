@@ -43,8 +43,11 @@ def login(label, save=False):
     call('POST', '/auth/register', dict(credentials, nickname=label), 'register' if save else None)
     return call('POST', '/auth/login', credentials, 'login' if save else None)['token']
 
-def markers(lat=39.9042, radius=200, sample=None):
-    return call('GET', f'/capture/nearby?lat={lat}&lng=116.4074&radius={radius}', sample=sample)['items']
+LIBRARY_LAT = 39.991863
+LIBRARY_LNG = 116.309880
+
+def markers(lat=LIBRARY_LAT, radius=200, sample=None):
+    return call('GET', f'/capture/nearby?lat={lat}&lng={LIBRARY_LNG}&radius={radius}', sample=sample)['items']
 
 def require(condition, label):
     if not condition:
@@ -59,16 +62,16 @@ try:
     path = '/study/tasks/' + task['taskId']
     call('GET', '/study/tasks/current', sample='current')
     for attempt in range(min(task['requiredSeconds'] + 15, 630)):
-        sample = call('POST', path + '/samples', dict(sampleId=uid(), latitude=39.9042, longitude=116.4074,
+        sample = call('POST', path + '/samples', dict(sampleId=uid(), latitude=LIBRARY_LAT, longitude=LIBRARY_LNG,
                      accuracyMeters=8, sampledAt=datetime.datetime.now(datetime.timezone.utc).isoformat(),
                      coordinateSystem='GCJ02', source='SIMULATED'), 'samples')
         if sample.get('spawnId'):
             break
         time.sleep(1.05)
     spawn = sample['spawnId']
-    nearby = markers(39.90455, sample='nearby')
+    nearby = markers(LIBRARY_LAT + 0.00035, sample='nearby')
     require(any(item['spawnId'] == spawn and 37 <= item['distanceMeters'] <= 41 for item in nearby), 'inside radius')
-    require(not markers(39.9061) and markers(radius=0), 'outside 200m / exact center')
+    require(not markers(LIBRARY_LAT + 0.0019) and markers(radius=0), 'outside 200m / exact center')
     token = other
     require(not markers(), 'owner isolation')
     token = owner

@@ -1,0 +1,16 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "taskId": "cc8f641f-c055-4f68-8840-a3123210f961",
+    "regionId": "library_entrance",
+    "status": "TRIGGERED",
+    "pauseReason": null,
+    "effectiveSeconds": 2,
+    "requiredSeconds": 2,
+    "spawnId": "64eb4799-2e14-3b74-a04f-80712bae1d60",
+    "serverTime": "2026-12-05T07:12:52.633373900Z",
+    "sampleAccepted": true,
+    "rejectionReason": null
+  }
+}

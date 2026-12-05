@@ -1,0 +1,16 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "totalCount": 1,
+    "speciesCount": 1,
+    "entries": [
+      {
+        "speciesId": "study_spirit",
+        "name": "自习精灵",
+        "count": 1,
+        "latestCapturedAt": "2026-12-05T07:12:53.183734Z"
+      }
+    ]
+  }
+}

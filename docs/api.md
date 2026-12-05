@@ -13,7 +13,7 @@ java -jar target/pkmon-server-0.1.0.jar --spring.profiles.active=dev --server.po
 
 另开终端，在仓库根目录运行 `python scripts/stage4_smoke.py`。脚本实际调用 `curl`，创建两个临时账号，从注册登录跑到自习、采样、附近、捕获、收藏、结束和退出。另用 dev 造遭遇验证连续出题；不需要手抄 ID。加 `--examples docs/stage4/examples` 可重新采集；脚本先注销令牌，再保存响应。请勿对正式库运行。
 
-以下为 POSIX shell 单接口示例：`BASE=http://127.0.0.1:4191/api/v1`；`TOKEN` 取 login 的 `data.token`，`TASK_ID`、`SPAWN_ID`、`CHALLENGE_ID` 分别来自创建任务、达标样本、取题响应。采样前 `UTC_NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)`，每个新样本更换 sampleId。示例来自一次隔离的 dev/JDBC/H2 服务运行，时间为 UTC，登录令牌已注销并在归档时脱敏。测试驻留阈值 2 秒，正常默认 600 秒；手册中的另一组经纬度不是此基线的图书馆中心。
+以下为 POSIX shell 单接口示例：`BASE=http://127.0.0.1:4191/api/v1`；`TOKEN` 取 login 的 `data.token`，`TASK_ID`、`SPAWN_ID`、`CHALLENGE_ID` 分别来自创建任务、达标样本、取题响应。采样前 `UTC_NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)`，每个新样本更换 sampleId。示例来自一次隔离的 dev/JDBC/H2 服务运行，时间为 UTC，登录令牌已注销并在归档时脱敏。测试驻留阈值 2 秒，正常默认 600 秒；历史返回保留采集时坐标；下文 curl 与冒烟脚本采用 main 的 V8 图书馆中心（39.991863, 116.309880）。[12-05 实测样例](stage4/handoff/api-contract-孙虹毅.md)。
 
 ## 统计和出题口径
 
@@ -115,13 +115,13 @@ curl -sS -X GET "$BASE/study/tasks/current" -H "Authorization: Bearer $TOKEN"
 
 作用：上传定位样本。sampledAt 为当前 UTC 时间；坐标系须与区域一致。业务拒绝样本时检查 sampleAccepted 与 rejectionReason，不一定是 HTTP 错误。
 
-请求：{"sampleId":"sample-001","latitude":39.9042,"longitude":116.4074,"accuracyMeters":8,"sampledAt":"${UTC_NOW}","coordinateSystem":"GCJ02","source":"SIMULATED"}
+请求：{"sampleId":"sample-001","latitude":39.991863,"longitude":116.309880,"accuracyMeters":8,"sampledAt":"${UTC_NOW}","coordinateSystem":"GCJ02","source":"SIMULATED"}
 
 可能错误：40001、40101、40301（禁用模拟遭遇）、40401、40902、40903。
 
 示例：
 ```sh
-curl -sS -X POST "$BASE/study/tasks/${TASK_ID}/samples" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data "{\"sampleId\":\"sample-001\",\"latitude\":39.9042,\"longitude\":116.4074,\"accuracyMeters\":8,\"sampledAt\":\"${UTC_NOW}\",\"coordinateSystem\":\"GCJ02\",\"source\":\"SIMULATED\"}"
+curl -sS -X POST "$BASE/study/tasks/${TASK_ID}/samples" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data "{\"sampleId\":\"sample-001\",\"latitude\":39.991863,\"longitude\":116.309880,\"accuracyMeters\":8,\"sampledAt\":\"${UTC_NOW}\",\"coordinateSystem\":\"GCJ02\",\"source\":\"SIMULATED\"}"
 ```
 
 返回 200 · [真实响应](stage4/examples/samples.json)：
@@ -139,7 +139,7 @@ curl -sS -X POST "$BASE/study/tasks/${TASK_ID}/samples" -H "Authorization: Beare
 
 示例：
 ```sh
-curl -sS -X GET "$BASE/capture/nearby?lat=39.90455&lng=116.4074&radius=200" -H "Authorization: Bearer $TOKEN"
+curl -sS -X GET "$BASE/capture/nearby?lat=39.992213&lng=116.309880&radius=200" -H "Authorization: Bearer $TOKEN"
 ```
 
 返回 200 · [真实响应](stage4/examples/nearby.json)：
