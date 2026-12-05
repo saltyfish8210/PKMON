@@ -1,4 +1,5 @@
 import '../../core/location/location_sample.dart';
+import '../../data/model/study_models.dart';
 import 'study_api.dart';
 
 /// 内存 Fake：演示五态。必须在 UI 标注「模拟」，不得伪装真实到场。
@@ -12,6 +13,7 @@ class FakeStudyApi implements StudyApi {
 
   TaskSnapshot? _current;
   final Set<String> _seenSampleIds = {};
+  final List<TrackPoint> _track = <TrackPoint>[];
   int _acceptedCount = 0;
   String? _lastCreateRequestId;
   String? _forcedStatus;
@@ -22,9 +24,30 @@ class FakeStudyApi implements StudyApi {
   void reset() {
     _current = null;
     _seenSampleIds.clear();
+    _track.clear();
     _acceptedCount = 0;
     _lastCreateRequestId = null;
     _forcedStatus = null;
+  }
+
+  @override
+  Future<TrackView> track(String taskId) async {
+    return TrackView(taskId: taskId, points: List<TrackPoint>.unmodifiable(_track));
+  }
+
+  /// 记一条轨迹点：服务端对每个样本都留痕，valid 由精度/区域决定；
+  /// 这里用「是否被采纳」近似，rejected 的样本记成无效点。
+  void _record(LocationSample sample, {required bool valid, required String state}) {
+    _track.add(
+      TrackPoint(
+        sampledAt: sample.sampledAt.toUtc(),
+        latitude: sample.latitude,
+        longitude: sample.longitude,
+        accuracyMeters: sample.accuracyMeters,
+        valid: valid,
+        state: state,
+      ),
+    );
   }
 
   @override
@@ -76,6 +99,7 @@ class FakeStudyApi implements StudyApi {
       );
     }
     if (sample.accuracyMeters > 50) {
+      _record(sample, valid: false, state: cur.status);
       return cur.copyWith(
         sampleAccepted: false,
         rejectionReason: 'accuracy',
@@ -83,6 +107,7 @@ class FakeStudyApi implements StudyApi {
       );
     }
     if (sample.coordinateSystem != 'GCJ02') {
+      _record(sample, valid: false, state: cur.status);
       return cur.copyWith(
         sampleAccepted: false,
         rejectionReason: 'coordinate_system',
@@ -132,6 +157,7 @@ class FakeStudyApi implements StudyApi {
       rejectionReason: null,
       serverTime: DateTime.now().toUtc(),
     );
+    _record(sample, valid: true, state: status);
     return _current!;
   }
 

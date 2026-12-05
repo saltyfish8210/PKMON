@@ -20,6 +20,7 @@ class MapView extends StatefulWidget {
     this.initialZoom = 16.5,
     this.markers = const <Marker>[],
     this.trackPoints = const <LatLng>[],
+    this.trackPolylines = const <Polyline>[],
     this.myLocation,
     this.style = TileStyle.vector,
     this.onTap,
@@ -34,7 +35,13 @@ class MapView extends StatefulWidget {
 
   /// 额外标记（精灵、我的位置等由调用方传入）。
   final List<Marker> markers;
+
+  /// 兼容旧调用方的单条轨迹；[trackPolylines] 非空时以它为准。
   final List<LatLng> trackPoints;
+
+  /// 分段轨迹：轨迹回放页用它分别画有效实线 / 无效虚线。
+  final List<Polyline> trackPolylines;
+
   final LatLng? myLocation;
   final TileStyle style;
 
@@ -146,14 +153,16 @@ class MapViewState extends State<MapView> {
           userAgentPackageName: 'edu.pkmon.app',
           tileProvider: NetworkTileProvider(),
         ),
-        if (widget.trackPoints.length > 1)
+        if (widget.trackPoints.length > 1 || widget.trackPolylines.isNotEmpty)
           PolylineLayer(
             polylines: <Polyline>[
-              Polyline(
-                points: widget.trackPoints,
-                strokeWidth: 4,
-                color: AppColors.track.withValues(alpha: 0.85),
-              ),
+              if (widget.trackPolylines.isEmpty)
+                Polyline(
+                  points: widget.trackPoints,
+                  strokeWidth: 4,
+                  color: AppColors.track.withValues(alpha: 0.85),
+                ),
+              ...widget.trackPolylines,
             ],
           ),
         MarkerLayer(markers: campusMarkers),

@@ -20,6 +20,9 @@ abstract interface class StudyApi {
     required String taskId,
     required String requestId,
   });
+
+  /// 读取一次任务的完整轨迹（按时间升序）。
+  Future<TrackView> track(String taskId);
 }
 
 class HttpStudyApi implements StudyApi {
@@ -72,5 +75,13 @@ class HttpStudyApi implements StudyApi {
       body: <String, dynamic>{'requestId': requestId},
     );
     return TaskSnapshot.fromJson(data);
+  }
+
+  @override
+  Future<TrackView> track(String taskId) async {
+    final data = await _client.get(
+      '/study/tasks/${Uri.encodeComponent(taskId)}/track',
+    );
+    return TrackView.fromJson(data);
   }
 }

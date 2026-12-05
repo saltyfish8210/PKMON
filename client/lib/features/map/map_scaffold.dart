@@ -47,6 +47,7 @@ class MapScaffold extends StatefulWidget {
     this.myLocation,
     this.markers = const <Marker>[],
     this.trackPoints = const <LatLng>[],
+    this.trackPolylines = const <Polyline>[],
     this.initialStyle = TileStyle.vector,
     this.showCampusPoints = true,
     this.onPickLocation,
@@ -65,7 +66,13 @@ class MapScaffold extends StatefulWidget {
 
   /// 额外标记（精灵等）。
   final List<Marker> markers;
+
+  /// 兼容旧调用方的单条轨迹；[trackPolylines] 非空时以它为准。
   final List<LatLng> trackPoints;
+
+  /// 分段轨迹（有效实线 / 无效虚线），轨迹回放页使用。
+  final List<Polyline> trackPolylines;
+
   final TileStyle initialStyle;
   final bool showCampusPoints;
 
@@ -136,6 +143,7 @@ class _MapScaffoldState extends State<MapScaffold> {
           initialZoom: widget.initialZoom,
           markers: markers,
           trackPoints: widget.trackPoints,
+          trackPolylines: widget.trackPolylines,
           style: _style,
           onTap: _handleTap,
           showCampusPoints: widget.showCampusPoints,

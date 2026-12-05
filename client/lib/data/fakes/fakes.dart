@@ -166,10 +166,11 @@ class FakeCollectionApi implements CollectionApi {
 }
 
 class FakeStudyApi implements StudyApi {
-  FakeStudyApi({this.task, this.failure});
+  FakeStudyApi({this.task, this.failure, this.trackView});
 
   TaskSnapshot? task;
   ApiFailure? failure;
+  TrackView? trackView;
   final List<String> calls = <String>[];
 
   @override
@@ -208,6 +209,13 @@ class FakeStudyApi implements StudyApi {
     calls.add('end:$requestId');
     if (failure != null) throw failure!;
     return _requireTask();
+  }
+
+  @override
+  Future<TrackView> track(String taskId) async {
+    calls.add('track:$taskId');
+    if (failure != null) throw failure!;
+    return trackView ?? TrackView(taskId: taskId, points: const <TrackPoint>[]);
   }
 
   TaskSnapshot _requireTask() {
