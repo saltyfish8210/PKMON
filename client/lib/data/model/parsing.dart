@@ -50,6 +50,13 @@ bool requireBool(Map<String, dynamic> json, String key) {
   throw ApiFailure.protocol('响应缺少布尔字段 $key');
 }
 
+/// 必填浮点数；整数也接受（JSON 里 12 与 12.0 等价）。
+double requireDouble(Map<String, dynamic> json, String key) {
+  final value = json[key];
+  if (value is num && value.isFinite) return value.toDouble();
+  throw ApiFailure.protocol('响应缺少数值字段 $key');
+}
+
 bool? optionalBool(Map<String, dynamic> json, String key) {
   final value = json[key];
   if (value == null) return null;

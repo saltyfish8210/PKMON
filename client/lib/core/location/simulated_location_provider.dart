@@ -5,6 +5,10 @@ import 'location_sample.dart';
 
 /// 电脑/课堂演示用位置流：默认每 3 秒原地发一条同坐标样本。
 ///
+/// 默认坐标取图书馆（`core/geo/campus_points.dart`，GCJ02）。V8 迁移把
+/// `library_entrance` 区域中心改到真实图书馆坐标后，旧的占位点（39.9042, 116.4074）
+/// 离区域约 10 公里，驻留判定会一直“区域外”，课堂演示采不到有效样本。
+///
 /// 坐标可通过 [setPoint] 由地图点选设置；模拟坐标已经是 GCJ02 地图坐标，
 /// 不要再做 gpsToMap 换算。UI 必须标注「模拟」，不得伪装真实到场。
 class SimulatedLocationProvider extends ResilientLocationProvider
@@ -12,8 +16,8 @@ class SimulatedLocationProvider extends ResilientLocationProvider
   SimulatedLocationProvider({
     this.interval = const Duration(seconds: 3),
     this.simulatePermissionDenied = false,
-    double baseLatitude = 39.9042,
-    double baseLongitude = 116.4074,
+    double baseLatitude = 39.991863,
+    double baseLongitude = 116.309880,
     super.maxAccuracyMeters,
     super.stallTimeout,
     super.watchdogInterval,

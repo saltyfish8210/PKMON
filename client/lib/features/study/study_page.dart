@@ -13,6 +13,7 @@ import '../capture/capture_page.dart';
 import 'fake_study_api.dart';
 import 'study_api.dart';
 import 'study_controller.dart';
+import 'track_page.dart';
 
 class StudyPage extends StatefulWidget {
   const StudyPage({super.key, this.client});
@@ -23,6 +24,7 @@ class StudyPage extends StatefulWidget {
 
 class _StudyPageState extends State<StudyPage> with WidgetsBindingObserver {
   late final StudyController controller;
+  late final StudyApi api;
   late final SimulatedLocationProvider simulated;
   bool get android =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -34,9 +36,10 @@ class _StudyPageState extends State<StudyPage> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     final client = widget.client;
+    api = client == null ? FakeStudyApi() : HttpStudyApi(client);
     simulated = SimulatedLocationProvider(interval: const Duration(seconds: 3));
     controller = StudyController(
-      api: client == null ? FakeStudyApi() : HttpStudyApi(client),
+      api: api,
       location: simulated,
       device: android && online ? DeviceLocationProvider() : null,
     );
@@ -168,6 +171,22 @@ class _StudyPageState extends State<StudyPage> with WidgetsBindingObserver {
                 onPressed: controller.busy ? null : controller.endStudy,
                 child: const Text('结束任务'),
               ),
+            if (v.task != null) ...<Widget>[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => TrackPage(
+                      api: api,
+                      taskId: v.task!.taskId,
+                      snapshot: v.task,
+                    ),
+                  ),
+                ),
+                icon: const Icon(Icons.route_outlined, size: 18),
+                label: const Text('查看本次轨迹'),
+              ),
+            ],
           ],
         );
       },
