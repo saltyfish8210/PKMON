@@ -66,8 +66,7 @@ class TaskSnapshot {
 }
 
 /// 上传给服务端的位置样本（只含上传字段，不含本地定位实现）。
-class LocationSampleDto {
-  const LocationSampleDto({
+class LocationSampleDto {  const LocationSampleDto({
     required this.sampleId,
     required this.latitude,
     required this.longitude,
@@ -94,4 +93,74 @@ class LocationSampleDto {
         'coordinateSystem': coordinateSystem,
         'source': source,
       };
+}
+
+/// 轨迹点：`GET /study/tasks/{id}/track` 的一个采样。
+///
+/// [valid] 是服务端算好的口径（精度 ≤ 50 米且落在区域内）；
+/// [state] 是该样本被判定时的任务状态（DWELLING / PAUSED / …），
+/// 回放页据此统计暂停次数与暂停原因。
+class TrackPoint {
+  const TrackPoint({
+    required this.sampledAt,
+    required this.latitude,
+    required this.longitude,
+    required this.accuracyMeters,
+    required this.valid,
+    required this.state,
+  });
+
+  factory TrackPoint.fromJson(Map<String, dynamic> json) {
+    final latitude = requireDouble(json, 'lat');
+    final longitude = requireDouble(json, 'lng');
+    final accuracy = requireDouble(json, 'accuracy');
+    if (latitude.abs() > 90 || longitude.abs() > 180) {
+      throw ApiFailure.protocol('轨迹点坐标超出范围');
+    }
+    if (!accuracy.isFinite || accuracy < 0) {
+      throw ApiFailure.protocol('轨迹点精度非法');
+    }
+    final state = requireString(json, 'state');
+    if (!_taskStatuses.contains(state)) {
+      throw ApiFailure.protocol('轨迹点状态未知 $state');
+    }
+    return TrackPoint(
+      sampledAt: requireUtcTime(json, 't'),
+      latitude: latitude,
+      longitude: longitude,
+      accuracyMeters: accuracy,
+      valid: requireBool(json, 'valid'),
+      state: state,
+    );
+  }
+
+  final DateTime sampledAt;
+  final double latitude;
+  final double longitude;
+  final double accuracyMeters;
+  final bool valid;
+  final String state;
+}
+
+/// 一次任务的完整轨迹。服务端按时间升序返回；客户端仍按时间排序一次，
+/// 避免上游偶发乱序让回放时间轴倒退。
+class TrackView {
+  const TrackView({required this.taskId, required this.points});
+
+  factory TrackView.fromJson(Map<String, dynamic> json) {
+    final raw = asJsonList(json['points'], 'points');
+    final points = raw
+        .map((item) => TrackPoint.fromJson(asJsonMap(item, 'points[]')))
+        .toList()
+      ..sort((a, b) => a.sampledAt.compareTo(b.sampledAt));
+    return TrackView(
+      taskId: requireString(json, 'taskId'),
+      points: List<TrackPoint>.unmodifiable(points),
+    );
+  }
+
+  final String taskId;
+  final List<TrackPoint> points;
+
+  bool get isEmpty => points.isEmpty;
 }
