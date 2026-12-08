@@ -48,6 +48,26 @@ void main() {
     expect(view.points[1].accuracyMeters, 15.0);
   });
 
+  test('时间乱序：输入倒序也按时间升序输出', () {
+    final view = TrackView.fromJson(<String, dynamic>{
+      'taskId': 't1',
+      'points': <Object?>[
+        _point(t: '2026-12-05T10:00:26Z'),
+        _point(t: '2026-12-05T10:00:06Z'),
+        _point(t: '2026-12-05T10:00:03Z'),
+      ],
+    });
+
+    expect(
+      view.points.map((p) => p.sampledAt).toList(),
+      <DateTime>[
+        DateTime.utc(2026, 12, 5, 10, 0, 3),
+        DateTime.utc(2026, 12, 5, 10, 0, 6),
+        DateTime.utc(2026, 12, 5, 10, 0, 26),
+      ],
+    );
+  });
+
   test('空轨迹是合法数据', () {
     final view = TrackView.fromJson(<String, dynamic>{
       'taskId': 't1',

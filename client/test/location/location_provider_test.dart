@@ -60,6 +60,27 @@ void main() {
     });
   });
 
+  group('停止后', () {
+    test('stop 之后到达的样本不再下发', () async {
+      final provider = _TestProvider();
+      final received = <LocationSample>[];
+      final sub = provider.samples.listen(received.add);
+      await provider.start();
+
+      provider.push(sample(accuracy: 10));
+      await Future<void>.delayed(Duration.zero);
+      expect(received, hasLength(1));
+
+      await provider.stop();
+      provider.push(sample(accuracy: 10));
+      await Future<void>.delayed(Duration.zero);
+      expect(received, hasLength(1));
+
+      await sub.cancel();
+      await provider.dispose();
+    });
+  });
+
   group('断流恢复', () {
     test('超过阈值自动 stop/start 并发出非致命 RECOVERING', () async {
       final provider = _TestProvider(
