@@ -424,14 +424,14 @@ curl -sS -X POST "$BASE/auth/logout" -H "Authorization: Bearer $TOKEN" -H "Conte
 
 未认证返回 40101；身份有效但开发遭遇开关关闭时为 40301。旧 `/demo/*` 仅 dev 注册，不要与该接口混用。
 
-## 8. 本地瓦片读取方式（给闫昕，胡豪 12-06 交付脚本后生效）
+## 8. 本地瓦片读取方式（给闫昕；2026-12-05 已预拉生效）
 
-1. `scripts/prefetch_tiles.ps1` 把校园范围 zoom 15–18 的瓦片拉到仓库根 `tiles/{z}/{x}/{y}.png`（已存在的跳过，可断点续拉）。
+1. `scripts/prefetch_tiles.ps1` 把校园范围 zoom 15–18 的瓦片拉到仓库根 `tiles/{z}/{x}/{y}.png`（已存在的跳过，可断点续拉）。2026-12-05 已按 campus_points 外接框（GCJ-02，外扩 250m）预拉 **281 张 / 2.6 MB**，源为高德矢量 style=8（子域 1-4 轮换）。
 2. 客户端读取：**优先 `FileTileProvider('tiles/{z}/{x}/{y}.png')`；本地缺失时回落网络请求。**
 3. 效果验收：断网后已浏览区域地图仍显示，不白屏。
 
 ## 9. 未定项（等对应负责人）
 
 - M06 的字段、错误码、固定题库及回归交接见 [M06 收尾交接](stage4/handoff/m06-final-孙虹毅.md)。
-- V5 内容已冻结并通过空库迁移与逐行比对；团队旧开发库的升级验收仍须由持有人对副本验证。
-- 瓦片源地址与校园范围常量：闫昕 `features/map/tile_source.dart`、`campus_points.dart` 交付后填入预拉脚本默认参数。
+- V5 内容已冻结；2026-12-05 胡豪完成双场景迁移验收：**空库**全新迁移至 V8 通过；**V1–V4 旧库**（Flyway target=4 冻结副本模拟团队旧开发库）启动自动升至 V8 通过，服务就绪。
+- 瓦片源与校园范围常量已回填进 `scripts/prefetch_tiles.ps1` 默认参数（来源：闫昕 `features/map/tile_source.dart`、`core/geo/campus_points.dart`），客户端按本节方式读取。
