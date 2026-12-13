@@ -19,6 +19,7 @@ class ProfilePage extends StatelessWidget {
     this.onOpenCollection,
     this.onOpenStudy,
     this.onOpenMap,
+    this.onOpenStats,
     this.onLogout,
   });
 
@@ -33,6 +34,9 @@ class ProfilePage extends StatelessWidget {
 
   /// 打开真实地图页（附近精灵 + 点选定位）；演示模式下为 null。
   final VoidCallback? onOpenMap;
+
+  /// 打开收录统计页（按周/区域/物种）；演示模式下为 null。
+  final VoidCallback? onOpenStats;
 
   /// 退出登录；演示模式下为 null。
   final Future<void> Function()? onLogout;
@@ -117,6 +121,14 @@ class ProfilePage extends StatelessWidget {
                 onPressed: onOpenMap,
                 icon: const Icon(Icons.map_outlined),
                 label: const Text('打开校园地图（附近精灵）'),
+              ),
+            ],
+            if (onOpenStats != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.base * 2),
+              OutlinedButton.icon(
+                onPressed: onOpenStats,
+                icon: const Icon(Icons.bar_chart_outlined),
+                label: const Text('收录统计（按周 / 区域 / 物种）'),
               ),
             ],
             const SizedBox(height: AppSpacing.base * 3),

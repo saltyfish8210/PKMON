@@ -22,6 +22,7 @@ import '../data/model/study_models.dart';
 import 'capture/capture_controller.dart';
 import 'capture/capture_page.dart' as account_capture;
 import 'map/map_home_page.dart';
+import 'stats/stats_page.dart';
 
 /// App 外壳：**全局状态机** + 底部导航 + 四个页面。
 ///
@@ -445,7 +446,14 @@ class _HomeShellState extends State<HomeShell> {
                                   ),
                                 ),
                               ),
-                      onOpenMap: widget.accountClient == null
+                      onOpenStats: widget.accountClient == null
+                  ? null
+                  : () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => StatsPage(client: widget.accountClient!),
+                        ),
+                      ),
+              onOpenMap: widget.accountClient == null
                           ? null
                           : () => Navigator.of(context).push(
                                 MaterialPageRoute<void>(
