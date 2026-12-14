@@ -72,7 +72,14 @@ try:
     spawn = sample['spawnId']
     nearby = markers(LIBRARY_LAT + 0.00035, sample='nearby')
     require(any(item['spawnId'] == spawn and 37 <= item['distanceMeters'] <= 41 for item in nearby), 'inside radius')
-    require(not markers(LIBRARY_LAT + 0.0019) and markers(radius=0), 'outside 200m / exact center')
+    require(nearby[0]['iconKey'] == nearby[0]['speciesId'] == 'study_spirit', 'nearby sprite key')
+    require(not markers(LIBRARY_LAT + 0.0019), 'outside 200m')
+    for radius in (0, 1, 49.9, 50):
+        require(markers(LIBRARY_LAT + 0.00035, radius) == nearby, '39m inside minimum radius')
+        require(not markers(LIBRARY_LAT + 0.00046, radius), '51m outside minimum radius')
+    require(markers(LIBRARY_LAT + 0.00046, 52), '51m inside requested radius')
+    for radius in (-1, 20001):
+        call('GET', f'/capture/nearby?lat=0&lng=0&radius={radius}', expected=40001)
     token = other
     require(not markers(), 'owner isolation')
     call('POST', '/capture/challenge', {'spawnId': spawn}, expected=40401)
@@ -100,6 +107,7 @@ try:
             dex = call('GET', '/collection/dex', sample='dex')
             bag = call('GET', '/collection/bag', sample='bag')
             require(summary['totalSpeciesCount'] == len(dex['entries']) == 8, 'catalog size')
+            require([item['imageKey'] for item in dex['entries']] == [item['speciesId'] for item in catalog['species']], 'dex sprite keys')
             require(summary['collectedSpeciesCount'] == dex['collectedSpeciesCount'] == bag['speciesCount'] == 1, 'species count')
             require(sum(item['count'] for item in dex['entries']) == summary['captureCount'] == bag['totalCount'] == 1, 'capture total')
     call('POST', path + '/end', {'requestId':uid()}, 'end')

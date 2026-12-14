@@ -2,10 +2,6 @@
 class AppAssets {
   AppAssets._();
 
-  /// 攻城狮立绘。源图是仓库根目录的 攻城狮.jpg —— 它没有透明通道、四周还有黑边，
-  /// 已用 `tool/make_sprite.py` 裁边 + 抠白底转成 PNG。**加新精灵时照这个流程走**，
-  /// 之后把文件丢进 assets/sprites/ 即可，pubspec 里用的是目录写法，不用改。
-  /// 旧立绘银杏书灵保留在 展示材料/UI设计稿/资源/银杏书灵.png。
   static const siegeLion = 'assets/sprites/siege_lion.png';
 
   /// 自习任务演示用的占位精灵（非正式美术资源）。

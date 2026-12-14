@@ -24,7 +24,7 @@ Map<String, dynamic> _dexJson(bool captured) => <String, dynamic>{
       'name': '攻城狮',
       'catalogNumber': 1,
       'description': '背着键盘穿过机房。',
-      'imageKey': 'assets/sprites/siege_lion.png',
+      'imageKey': 'siege_lion',
       'count': captured ? 1 : 0,
       'firstCapturedAt': captured ? '2026-12-03T10:00:00Z' : null,
     },
@@ -68,10 +68,11 @@ Map<String, dynamic> _challengeJson() => <String, dynamic>{
   'speciesId': 'siege_lion',
   'speciesName': '攻城狮',
   'questionId': 'hello_world_001',
-  'questionText': '执行 print("hello world") 后输出什么',
+  'questionText': '在 Python 3 中执行 print("hello world")，忽略末尾换行，输出的内容是什么？',
   'options': <Map<String, dynamic>>[
     <String, dynamic>{'optionId': 'A', 'text': 'hello world'},
-    <String, dynamic>{'optionId': 'B', 'text': '"hello world"'},
+    <String, dynamic>{'optionId': 'B', 'text': '"hello world"（连引号一起输出）'},
+    <String, dynamic>{'optionId': 'C', 'text': '什么都不输出，只是定义了一个字符串'},
   ],
   'expiresAt': '2026-12-03T10:05:00Z',
 };

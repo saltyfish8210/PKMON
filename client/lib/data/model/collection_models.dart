@@ -1,3 +1,4 @@
+import '../../models/sprite.dart';
 import '../api/api_failure.dart';
 import 'parsing.dart';
 
@@ -37,7 +38,7 @@ class DexEntry {
     this.firstCapturedAt,
     this.catalogNumber = 0,
     this.description = '',
-    this.imageKey = 'assets/sprites/spirit_placeholder.png',
+    this.imageKey = AppAssets.spiritPlaceholder,
   });
 
   factory DexEntry.fromJson(Map<String, dynamic> json) {
@@ -49,9 +50,15 @@ class DexEntry {
       count: count,
       catalogNumber: json['catalogNumber'] as int? ?? 0,
       description: json['description'] as String? ?? '',
-      imageKey: json['imageKey'] as String? ?? 'assets/sprites/spirit_placeholder.png',
+      imageKey: _spritePath(json['imageKey'] as String?),
       firstCapturedAt: optionalUtcTime(json, 'firstCapturedAt'),
     );
+  }
+
+  static String _spritePath(String? imageKey) {
+    final key = imageKey?.trim() ?? '';
+    if (key.isEmpty) return AppAssets.spiritPlaceholder;
+    return key.startsWith('assets/sprites/') ? key : 'assets/sprites/$key.png';
   }
 
   final String speciesId;

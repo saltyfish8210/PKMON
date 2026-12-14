@@ -7,7 +7,7 @@
         "spawnId": "mock-library-study-001",
         "speciesId": "study_spirit",
         "name": "自习精灵",
-        "iconKey": "spirit_placeholder",
+        "iconKey": "study_spirit",
         "distanceMeters": 39,
         "regionName": "图书馆",
         "latitude": 39.991863,
