@@ -6,6 +6,8 @@ import 'package:pkmon_app/data/api/collection_api.dart';
 import 'package:pkmon_app/data/api/collection_detail_api.dart';
 import 'package:pkmon_app/data/model/collection_models.dart';
 import 'package:pkmon_app/features/collection/collection_state.dart';
+import 'package:pkmon_app/features/stats/stats_api.dart';
+import 'package:pkmon_app/features/stats/stats_models.dart';
 
 CollectionSummary _summary(int collected, int total, int captures) =>
     CollectionSummary(
@@ -73,6 +75,27 @@ class _GatedSummaryApi implements CollectionApi {
   }
 }
 
+class _FakeStatsApi implements StatsApi {
+  _FakeStatsApi(this._next);
+
+  CollectionStats Function(String by) _next;
+  final List<String> calls = <String>[];
+
+  set next(CollectionStats Function(String by) value) => _next = value;
+
+  @override
+  Future<CollectionStats> fetch(String by) async {
+    calls.add(by);
+    return _next(by);
+  }
+}
+
+CollectionStats _stats(String by, int count) => CollectionStats(
+  by: by,
+  total: count,
+  items: <StatItem>[StatItem(key: 'k', label: 'L', count: count)],
+);
+
 void main() {
   test('首次 refresh 同时写入概览、图鉴与背包', () async {
     final api = _FakeSummaryApi(() => _summary(0, 8, 0));
@@ -92,6 +115,7 @@ void main() {
     expect(state.summary!.totalSpeciesCount, 8);
     expect(state.dex, isNotNull);
     expect(state.bag, isNotNull);
+    expect(state.stats, isEmpty);
     expect(state.loading, isFalse);
     expect(state.error, isNull);
     expect(api.calls, 1);
@@ -171,5 +195,56 @@ void main() {
     await state.refresh();
 
     expect(api.calls, 0);
+  });
+
+  test('给了统计端口时，一次 refresh 同时写入三个维度', () async {
+    final api = _FakeSummaryApi(() => _summary(1, 8, 1));
+    final detail = _FakeDetailApi(
+      nextDex: () => _dex(1, 8),
+      nextBag: () => _bag(1),
+    );
+    final stats = _FakeStatsApi((by) => _stats(by, 1));
+    final state = CollectionState(api: api, detail: detail, statsApi: stats);
+    addTearDown(state.dispose);
+
+    await state.refresh();
+
+    expect(stats.calls, <String>['week', 'region', 'species']);
+    expect(state.stats.keys.toSet(), <String>{'week', 'region', 'species'});
+    expect(state.statsFor('week')!.total, 1);
+    expect(state.statsFor('region')!.total, 1);
+    expect(state.statsFor('species')!.total, 1);
+  });
+
+  test('统计接口失败时四处保留上一份完整快照', () async {
+    final api = _FakeSummaryApi(() => _summary(1, 8, 1));
+    final detail = _FakeDetailApi(
+      nextDex: () => _dex(1, 8),
+      nextBag: () => _bag(1),
+    );
+    final stats = _FakeStatsApi((by) => _stats(by, 1));
+    final state = CollectionState(api: api, detail: detail, statsApi: stats);
+    addTearDown(state.dispose);
+    await state.refresh();
+
+    api.next = () => _summary(2, 8, 2);
+    stats.next = (by) =>
+        throw const ApiFailure(FailureKind.network, '连不上后端服务，请检查网络');
+    await state.refresh();
+
+    expect(state.error, '连不上后端服务，请检查网络');
+    expect(state.summary!.captureCount, 1);
+    expect(state.dex, isNotNull);
+    expect(state.bag, isNotNull);
+    expect(state.statsFor('week')!.total, 1);
+    expect(state.statsFor('species')!.total, 1);
+    expect(state.loading, isFalse);
+
+    stats.next = (by) => _stats(by, 2);
+    await state.refresh();
+
+    expect(state.error, isNull);
+    expect(state.summary!.captureCount, 2);
+    expect(state.statsFor('week')!.total, 2);
   });
 }

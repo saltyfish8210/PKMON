@@ -84,6 +84,23 @@ Map<String, dynamic> _answerJson() => <String, dynamic>{
   'speciesId': 'siege_lion',
 };
 
+Map<String, dynamic> _statsJson(bool captured, String by) {
+  final count = captured ? 1 : 0;
+  final items = switch (by) {
+    'week' => <Map<String, dynamic>>[
+      <String, dynamic>{'key': '2026-W50', 'label': '第 50 周', 'count': count},
+    ],
+    'region' => <Map<String, dynamic>>[
+      <String, dynamic>{'key': 'library', 'label': '图书馆', 'count': count},
+    ],
+    'species' => <Map<String, dynamic>>[
+      <String, dynamic>{'key': 'siege_lion', 'label': '攻城狮', 'count': count},
+    ],
+    _ => <Map<String, dynamic>>[],
+  };
+  return <String, dynamic>{'by': by, 'total': count, 'items': items};
+}
+
 /// 一个会随捕获改变返回值的假后端：答对之前 0/8，答对之后 1/8。
 ///
 /// 四个页面的数字都来自它，因此只要有一处没跟着共享状态刷新，
@@ -102,6 +119,9 @@ class _Server {
       'summary' => envelope(_summaryJson(captured)),
       'dex' => envelope(_dexJson(captured)),
       'bag' => envelope(_bagJson(captured)),
+      'stats' => envelope(
+        _statsJson(captured, request.url.queryParameters['by'] ?? 'week'),
+      ),
       'nearby' => envelope(_nearbyJson(captured)),
       'challenge' => envelope(_challengeJson()),
       'answer' => _answer(),
@@ -175,10 +195,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1 / 8'), findsOneWidget);
 
+    // 5. 统计页：从共享状态取数，捕获后打开就是最新数字，不额外发请求、不点刷新
+    await tester.ensureVisible(find.text('收录统计（按周 / 区域 / 物种）'));
+    await tester.tap(find.text('收录统计（按周 / 区域 / 物种）'));
+    await tester.pumpAndSettle();
+    expect(find.text('累计捕获 1 次 · 已收集 1/8 种'), findsOneWidget);
+    expect(find.text('第 50 周'), findsOneWidget);
+    expect(find.text('1 次'), findsOneWidget);
+    await tester.tap(find.text('按区域'));
+    await tester.pumpAndSettle();
+    expect(find.text('图书馆'), findsOneWidget);
+    await tester.tap(find.text('按物种'));
+    await tester.pumpAndSettle();
+    expect(find.text('攻城狮'), findsOneWidget);
+
     // 捕获成功后只刷新一次收藏：启动一次 + 捕获一次，之后切页签不再请求。
     expect(server.count('GET summary'), 2);
     expect(server.count('GET dex'), 2);
     expect(server.count('GET bag'), 2);
+    expect(server.count('GET stats'), 6);
     expect(
       server.requests.where((r) => r.startsWith('POST')).toList(),
       <String>['POST challenge', 'POST answer'],
@@ -211,5 +246,6 @@ void main() {
     expect(server.count('GET summary'), 1);
     expect(server.count('GET dex'), 1);
     expect(server.count('GET bag'), 1);
+    expect(server.count('GET stats'), 3);
   });
 }

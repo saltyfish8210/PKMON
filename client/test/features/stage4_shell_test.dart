@@ -30,6 +30,6 @@ void main() {
     await tester.tap(find.text('我的').last);
     await tester.pumpAndSettle();
     expect(find.text('1 / 8'), findsOneWidget);
-    expect(paths, ['summary', 'dex', 'bag', 'nearby']);
+    expect(paths, ['summary', 'dex', 'bag', 'stats', 'stats', 'stats', 'nearby']);
   });
 }
