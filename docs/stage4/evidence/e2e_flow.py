@@ -109,8 +109,7 @@ class E2E:
 
     # 01 注册
     def step_register(self):
-        stamp = datetime.datetime.now().strftime("%y%m%d%H%M%S")
-        self.username = "e2e_%s_%s" % (stamp, uuid.uuid4().hex[:6])
+        self.username = "e2e_%s" % uuid.uuid4().hex[:12]
         self.password = uuid.uuid4().hex[:8]  # 8 位
         data = self._call("POST", "/auth/register", {
             "username": self.username,
