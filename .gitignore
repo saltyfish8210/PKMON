@@ -1,4 +1,4 @@
-# 操作系统
+﻿# 操作系统
 .DS_Store
 Thumbs.db
 
@@ -53,3 +53,6 @@ application-local.yml
 server/data/
 /data/
 /logs/
+/.android/
+/pubcache/
+client/android/build/
