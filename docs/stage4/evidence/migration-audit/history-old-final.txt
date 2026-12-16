@@ -1,0 +1,24 @@
+
+Welcome to H2 Shell 2.3.232 (2024-08-11)
+Exit with Ctrl+C
+Commands are case insensitive; SQL statements end with ';'
+help or ?      Display this help
+list           Toggle result list / stack trace mode
+maxwidth       Set maximum column width (default is 100)
+autocommit     Enable or disable autocommit
+history        Show the last 20 statements
+quit or exit   Close the connection and exit
+
+sql> installed_rank | version | description                               | success | installed_on
+-1             | null    | << Flyway Schema History table created >> | TRUE    | 2026-12-17 00:10:53.808685
+1              | 1       | init schema                               | TRUE    | 2026-12-17 00:10:53.870503
+2              | 2       | study tables                              | TRUE    | 2026-12-17 00:10:53.906455
+3              | 3       | seed catalog                              | TRUE    | 2026-12-17 00:10:53.919158
+4              | 4       | seed study spirit                         | TRUE    | 2026-12-17 00:10:53.925467
+5              | 5       | seed catalog full                         | TRUE    | 2026-12-17 00:10:53.948352
+6              | 6       | seed campus regions                       | TRUE    | 2026-12-17 00:10:53.956068
+7              | 7       | region events                             | TRUE    | 2026-12-17 00:10:58.275426
+8              | 8       | fix legacy region center                  | TRUE    | 2026-12-17 00:10:58.288502
+(9 rows, 12 ms)
+sql> Aborted
+Connection closed

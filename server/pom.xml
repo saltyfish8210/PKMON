@@ -13,4 +13,38 @@
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
   </dependencies>
   <build><plugins><plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin></plugins></build>
+  <profiles>
+    <!-- war 打包（胡豪，12-17）：mvn -B -DskipTests -Pwar package 会在 jar 之外另出 target/pkmon-server-0.1.0.war，
+         可部署到外部 Tomcat 10+；默认 jar 打包与演示流程不受影响。 -->
+    <profile>
+      <id>war</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-war-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>package-war</id>
+                <phase>package</phase>
+                <goals><goal>war</goal></goals>
+              </execution>
+            </executions>
+            <configuration>
+              <failOnMissingWebXml>false</failOnMissingWebXml>
+              <!-- jar 项目没有 src/main/webapp，类与资源从 target/classes 进 WEB-INF/classes -->
+              <webResources>
+                <resource>
+                  <directory>${project.build.outputDirectory}</directory>
+                  <targetPath>WEB-INF/classes</targetPath>
+                </resource>
+              </webResources>
+              <!-- 外部容器自带 Servlet 容器，剔除嵌入式 Tomcat 避免类冲突 -->
+              <packagingExcludes>WEB-INF/lib/tomcat-embed-*.jar</packagingExcludes>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

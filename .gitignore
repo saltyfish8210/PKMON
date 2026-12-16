@@ -1,4 +1,4 @@
-# 操作系统
+﻿# 鎿嶄綔绯荤粺
 .DS_Store
 Thumbs.db
 
@@ -9,7 +9,7 @@ Thumbs.db
 *.ipr
 *.iws
 
-# Flutter / Dart 缓存与构建产物
+# Flutter / Dart 缂撳瓨涓庢瀯寤轰骇鐗?
 client/.dart_tool/
 client/.flutter-plugins
 client/.flutter-plugins-dependencies
@@ -24,16 +24,16 @@ client/android/app/profile/
 client/android/app/release/
 client/**/GeneratedPluginRegistrant.java
 
-# 后端网页构建产物（只保留占位文件）
+# 鍚庣缃戦〉鏋勫缓浜х墿锛堝彧淇濈暀鍗犱綅鏂囦欢锛?
 server/src/main/resources/static/*
 !server/src/main/resources/static/.gitkeep
 
-# Java / Maven 构建产物
+# Java / Maven 鏋勫缓浜х墿
 server/target/
 *.class
 *.log
 
-# 本地配置与密钥
+# 鏈湴閰嶇疆涓庡瘑閽?
 *.local.*
 application-local.properties
 application-local.yml
@@ -45,11 +45,18 @@ application-local.yml
 *.pem
 *.key
 
-# 安装包
+# 瀹夎鍖?
 *.apk
 *.aab
 
-# 本地开发数据库（H2 文件库，dev profile 生成）
+# 鏈湴寮€鍙戞暟鎹簱锛圚2 鏂囦欢搴擄紝dev profile 鐢熸垚锛?
 server/data/
 /data/
 /logs/
+
+# Packaging output and local scratch dirs (demo_pack output, audit/smoke scratch)
+dist/
+tmp/
+.sandbox-tmp/
+.agentix/
+.dtclaw-srt/
