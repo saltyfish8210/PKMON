@@ -360,4 +360,44 @@ App 用的是 `10.0.2.2:4180`（模拟器访问宿主机的固定别名），确
 不需要。它由 Flutter 根据本机 SDK 路径自动生成，已在 `.gitignore` 中排除。
 
 **数据会保存吗？**
-不会。演示后端的状态全部在内存里，重启服务即清空；没有数据库、没有账号系统。
+默认 profile 用 H2 内存库，重启即清空；`--spring.profiles.active=dev` 启用
+`server/data/` 下的 H2 文件库（Flyway 自动迁移），重启后账号、自习任务和捕获记录仍在。
+
+---
+
+## 八、最终交付说明（v1.0-final）
+
+### 是什么
+
+PKMon 是北大软工课程实践的校园 LBS 收集游戏：Flutter 客户端（Android + Web）+
+Spring Boot 后端（判题、图鉴、自习驻留），后端内嵌托管网页版，离线瓦片支持断网演示。
+
+### 怎么跑
+
+```powershell
+# 一条命令出演示包（构建 → 复制 → 打包 → SHA256 → 冒烟）
+powershell -ExecutionPolicy Bypass -File .\scripts\demo_pack.ps1 -Version vNN
+# 或直接运行后端 jar
+java -jar server\target\pkmon-server-0.1.0.jar
+```
+
+浏览器打开 <http://127.0.0.1:4180/>。部署细节（端口、数据目录、war）见
+[docs/stage4/deploy.md](docs/stage4/deploy.md)。
+
+### 结构
+
+| 目录 | 内容 |
+|---|---|
+| `client/` | Flutter 客户端源码 |
+| `server/` | Spring Boot 后端（含 Flyway 迁移 `db/migration/` V1–V8） |
+| `scripts/` | 一键构建/打包/冒烟脚本 |
+| `tiles/` | 离线地图瓦片 |
+| `docs/` | 各阶段接口、部署与交接文档 |
+
+### 已知限制
+
+- 默认只监听 `127.0.0.1`，真机演示需 `--server.address=0.0.0.0` 并放行防火墙 4180。
+- 默认内存库重启清空；持久化要用 dev profile（文件库在 `server/data/`，不入库）。
+- `regions` 演示区域中心点为候选值，未经真机验证，页面已标注模拟。
+- release APK 沿用 debug 签名；客户端为 HTTP 明文（debug 开启 cleartext），正式发布需 HTTPS。
+- war 包需 Tomcat 10+（Jakarta EE）；旧版 Tomcat 9 及 javax 容器不支持。

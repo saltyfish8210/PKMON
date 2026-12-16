@@ -106,10 +106,19 @@ try {
     }
     if (-not $ready) { Abort "冒烟失败：服务没起来或路由没生效（60 秒内 / 未返回 200）" }
 
-    $login = Invoke-WebRequest -Uri "http://127.0.0.1:$smokePort/api/v1/auth/login" `
-        -Method Post -ContentType 'application/json' -Body '{}' `
-        -UseBasicParsing -SkipHttpErrorCheck -TimeoutSec 5
-    $body = $login.Content | ConvertFrom-Json
+    # 兼容 Windows PowerShell 5.1（无 -SkipHttpErrorCheck）：4xx 也照常读响应体
+    try {
+        $login = Invoke-WebRequest -Uri "http://127.0.0.1:$smokePort/api/v1/auth/login" `
+            -Method Post -ContentType 'application/json' -Body '{}' `
+            -UseBasicParsing -TimeoutSec 5
+        $loginContent = $login.Content
+    } catch {
+        $resp = $_.Exception.Response
+        if ($null -eq $resp) { Abort "冒烟失败：登录接口无响应（$($_.Exception.Message)）" }
+        $reader = New-Object System.IO.StreamReader($resp.GetResponseStream())
+        $loginContent = $reader.ReadToEnd()
+    }
+    $body = $loginContent | ConvertFrom-Json
     if ($body.code -ne 40001) { Abort "冒烟失败：缺参登录应返回 40001，实际 $($body.code)" }
     Write-Host "冒烟通过：/ 返回 200，缺参登录返回 40001"
 } finally {
