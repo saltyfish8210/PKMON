@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../core/tokens.dart';
 import '../../data/model/collection_models.dart';
+import '../../widgets/section_header.dart';
 import '../../widgets/state_views.dart';
 import 'collection_state.dart';
+import 'dex_grid.dart';
 
 /// 图鉴页签：只监听 [CollectionState]，自己不发请求（12-03）。
 ///
@@ -21,33 +24,68 @@ class DexTab extends StatelessWidget {
         final summary = state.summary;
         if (summary == null) return _placeholder(context);
         final entries = state.dex?.entries ?? const <DexEntry>[];
-        return ListView(
-          children: [
-            ListTile(
-              title: Text(
-                '图鉴 ${summary.collectedSpeciesCount} / ${summary.totalSpeciesCount}',
+        final collected = entries.where((entry) => entry.captured);
+        final complete =
+            summary.totalSpeciesCount > 0 &&
+            summary.collectedSpeciesCount == summary.totalSpeciesCount;
+        return Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppSpacing.layoutMediumBreakpoint * 2,
+            ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.cardPadding),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SectionHeader(
+                    eyebrow: 'CAMPUS FIELD NOTES',
+                    title:
+                        '图鉴 ${summary.collectedSpeciesCount} / ${summary.totalSpeciesCount}',
+                    subtitle: complete ? '已点亮全部校园精灵。' : '在地图上遇见精灵，答对题目即可点亮图鉴。',
+                  ),
+                  const SizedBox(height: AppSpacing.cardPadding),
+                  if (state.error case final error?)
+                    StateView.error(message: error, onAction: state.refresh),
+                  if (entries.isNotEmpty)
+                    DexGrid(entries: entries)
+                  else if (state.error == null)
+                    const StateView.empty(
+                      title: '图鉴还没有内容',
+                      message: '服务端目录为空，稍后重试。',
+                      icon: Icons.menu_book_outlined,
+                    ),
+                  if (collected.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.captureSide),
+                    const Text(
+                      '收录笔记',
+                      style: TextStyle(
+                        fontSize: AppFontSizes.question,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    for (final entry in collected)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Wrap(
+                          spacing: AppSpacing.base * 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text('${entry.catalogNumber}. ${entry.name}'),
+                            Text(
+                              '×${entry.count}',
+                              style: const TextStyle(color: AppColors.primary),
+                            ),
+                          ],
+                        ),
+                        subtitle: Text(entry.description),
+                      ),
+                  ],
+                ],
               ),
             ),
-            if (entries.isEmpty)
-              const StateView.empty(
-                title: '图鉴还没有内容',
-                message: '服务端目录为空，稍后重试。',
-                icon: Icons.menu_book_outlined,
-              )
-            else
-              for (final entry in entries)
-                ListTile(
-                  leading: Image.asset(
-                    entry.imageKey,
-                    width: 44,
-                    errorBuilder: (context, error, stackTrace) =>
-                        const SizedBox(width: 44, height: 44),
-                  ),
-                  title: Text('${entry.catalogNumber}. ${entry.name}'),
-                  subtitle: Text(entry.description),
-                  trailing: Text(entry.captured ? '×${entry.count}' : '未收录'),
-                ),
-          ],
+          ),
         );
       },
     );
