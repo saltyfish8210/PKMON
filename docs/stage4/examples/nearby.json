@@ -4,14 +4,14 @@
   "data": {
     "items": [
       {
-        "spawnId": "04467119-54e0-3031-825b-5e59e7af16bc",
+        "spawnId": "c419890e-1249-3a2d-b6d3-d26d437c014b",
         "speciesId": "study_spirit",
         "name": "自习精灵",
-        "iconKey": "spirit_placeholder",
+        "iconKey": "study_spirit",
         "distanceMeters": 39,
         "regionName": "图书馆",
-        "latitude": 39.9042,
-        "longitude": 116.4074
+        "latitude": 39.991863,
+        "longitude": 116.30988
       }
     ]
   }

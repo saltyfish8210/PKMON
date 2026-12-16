@@ -7,7 +7,7 @@
     "speciesId": "siege_lion",
     "speciesName": "攻城狮",
     "questionId": "hello_world_001",
-    "questionText": "执行 print(\"hello world\") 后输出什么",
+    "questionText": "在 Python 3 中执行 print(\"hello world\")，忽略末尾换行，输出的内容是什么？",
     "options": [
       {
         "optionId": "A",
@@ -15,11 +15,11 @@
       },
       {
         "optionId": "B",
-        "text": "\"hello world\""
+        "text": "\"hello world\"（连引号一起输出）"
       },
       {
         "optionId": "C",
-        "text": "程序报错"
+        "text": "什么都不输出，只是定义了一个字符串"
       }
     ],
     "expiresAt": "2026-10-19T02:05:00Z"
