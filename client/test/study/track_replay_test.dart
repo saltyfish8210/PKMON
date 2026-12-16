@@ -34,6 +34,26 @@ void main() {
     expect(segments[2].valid, isFalse);
   });
 
+  test('拖动时间轴：可见轨迹只保留到当前点，线随拖动增长', () {
+    final points = <TrackPoint>[
+      point(second: 3),
+      point(second: 6),
+      point(second: 16, valid: false, accuracy: 68),
+      point(second: 26),
+    ];
+
+    expect(visibleTrackSegments(points, 0), isEmpty);
+    expect(visibleTrackSegments(points, 1), hasLength(1));
+    final half = visibleTrackSegments(points, 2);
+    expect(half, hasLength(2));
+    expect(half[1].valid, isFalse);
+    expect(visibleTrackSegments(points, 3), hasLength(3));
+
+    // 越界索引夹到合法范围：最后一个点 = 完整轨迹。
+    expect(visibleTrackSegments(points, 99), hasLength(3));
+    expect(visibleTrackSegments(<TrackPoint>[], 0), isEmpty);
+  });
+
   test('暂停次数：连续 PAUSED 只算一次', () {
     expect(
       trackPauseCount(<TrackPoint>[
