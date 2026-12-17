@@ -169,7 +169,8 @@ public final class DwellStudyTaskService implements StudyTaskService {
             double dist = Geo.distanceMeters(region.centerLatitude(), region.centerLongitude(),
                     s.latitude(), s.longitude());
             boolean inRegion = dist <= region.enterRadiusMeters();
-            boolean valid = s.accuracyMeters() <= 50.0 && inRegion;
+            // 无效样本仍返回（前端浅色绘制）：精度阈值跟随规则配置，不写死 50 米。
+            boolean valid = s.accuracyMeters() <= evaluator.rules().maxAccuracyMeters() && inRegion;
             points.add(new TrackView.TrackPoint(
                     s.sampledAt().toString(),
                     s.latitude(),
