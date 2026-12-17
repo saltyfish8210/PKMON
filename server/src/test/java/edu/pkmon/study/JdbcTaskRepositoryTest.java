@@ -64,14 +64,27 @@ class JdbcTaskRepositoryTest {
     }
 
     @Test
-    @DisplayName("区域：V6 种子提供 5 个真实校园区域与进入/退出半径（80/100）")
+    @DisplayName("区域：V6+V10 种子提供 5 个真实校园区域，进入/退出半径与 campus_points.dart 一致")
     void campusRegionsFromSeed() {
+        // region_id → {center_latitude, center_longitude, enter_radius_meters, exit_radius_meters}
+        // 中心坐标与 radius 来自 client/lib/core/geo/campus_points.dart；
+        // exit = enter + 20 沿用 library 已有的滞后约定（V10）。
+        double[][] expected = {
+                {39.991863, 116.309880, 80.0, 100.0},   // library
+                {39.994330, 116.308210, 120.0, 140.0},  // lake
+                {40.003065, 116.305994, 150.0, 170.0},  // dorm
+                {39.992062, 116.315830, 60.0, 80.0},    // east_gate
+                {39.993917, 116.311881, 60.0, 80.0},    // boya_tower
+        };
         String[] ids = {"library", "lake", "dorm", "east_gate", "boya_tower"};
-        for (String id : ids) {
+        for (int i = 0; i < ids.length; i++) {
+            String id = ids[i];
             Optional<Region> region = repository.findRegion(id);
             assertTrue(region.isPresent(), "区域 " + id + " 应该存在");
-            assertEquals(80.0, region.get().enterRadiusMeters());
-            assertEquals(100.0, region.get().exitRadiusMeters());
+            assertEquals(expected[i][0], region.get().centerLatitude(), 1e-9, id + " 纬度");
+            assertEquals(expected[i][1], region.get().centerLongitude(), 1e-9, id + " 经度");
+            assertEquals(expected[i][2], region.get().enterRadiusMeters(), 1e-9, id + " 进入半径");
+            assertEquals(expected[i][3], region.get().exitRadiusMeters(), 1e-9, id + " 退出半径");
             assertTrue(region.get().enabled());
             assertEquals("GCJ02", region.get().coordinateSystem());
         }

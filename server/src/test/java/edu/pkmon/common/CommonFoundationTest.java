@@ -47,10 +47,11 @@ class CommonFoundationTest {
     }
 
     @Test
-    @DisplayName("空库迁移：Flyway 按序应用 V1 至 V9")
+    @DisplayName("空库迁移：Flyway 按序应用 V1 至 V10")
     void emptyDatabaseMigrated() {
         var applied = flyway.info().applied();
-        assertEquals(9, applied.length);
+        assertEquals(10, applied.length);
+        assertEquals("V10__align_regions_with_campus_points.sql", applied[9].getScript());
         assertEquals("V9__review_catalog_and_sprite_keys.sql", applied[8].getScript());
         assertEquals("V8__fix_legacy_region_center.sql", applied[7].getScript());
         assertEquals("V4__seed_study_spirit.sql", applied[3].getScript());
