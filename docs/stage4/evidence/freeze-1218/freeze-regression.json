@@ -1,0 +1,45 @@
+{
+  "task": "12-18 冻结回归：收藏 / 图鉴 / 背包 / 统计四处一致，错误态可重试",
+  "baseline": "11b381f",
+  "branch": "feature/ranxinlin-final",
+  "recordedAt": "2026-12-19",
+  "account": "freeze1218",
+  "fourPlaces": {
+    "map": "收集 2 / 8",
+    "dex": "图鉴 2 / 8",
+    "bag": "我的精灵 · 2 只",
+    "stats": "累计捕获 2 次 · 已收集 2/8 种",
+    "api": "api-four-places.json：summary 2 种/2 次；dex 2 种已收录；bag 2 种/2 只；stats week/region/species 合计均 2"
+  },
+  "errorRetry": {
+    "method": "Chrome CDP Network.setBlockedURLs: */api/v1/collection/*",
+    "message": "连不上后端服务，请检查网络",
+    "dexErrorShown": true,
+    "statsErrorShownAndRetryRecovered": true,
+    "collectionPageErrorShownAndRetryRecovered": true,
+    "screenshots": [
+      "13-stats-error.png",
+      "14-stats-recovered.png",
+      "15-collection-error.png",
+      "16-collection-recovered.png"
+    ]
+  },
+  "selfTestsOnFrozenMain": {
+    "dartAnalyzeLib": "No issues found!",
+    "flutterTest": "200 passed / 3 skipped",
+    "mvnTest": "131 tests, 0 failures, 0 errors",
+    "v19Acceptance": "10 PASS / 0 FAIL"
+  },
+  "network": "正常流程：/api/v1/collection 只出现启动时的 6 个请求（summary、dex、bag、stats?by=week/region/species）；打开统计页与切 Tab 没有额外请求",
+  "codeChanges": "无（冻结回归，仅补证据）",
+  "screenshots": [
+    "01-map.png",
+    "02-dex.png",
+    "03-bag.png",
+    "04-stats-week.png",
+    "13-stats-error.png",
+    "14-stats-recovered.png",
+    "15-collection-error.png",
+    "16-collection-recovered.png"
+  ]
+}
