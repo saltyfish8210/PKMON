@@ -2,6 +2,7 @@
 
 用法（仓库根目录执行）：
     python docs/stage3/check_diagrams.py [文档路径]
+    python docs/stage3/check_diagrams.py --repo   # 仓库自检：登记表与 docs/stage3/diagrams 一一对应
 
 退出码：0 = PASS，1 = 有违规。
 """
@@ -18,17 +19,56 @@ COMPLIANT_DIR = "assets/diagrams-v2/"
 FIG_RE = re.compile(r"!\[([^\]]+)\]\(([^\)]+)\)")
 
 
-def main() -> int:
-    if not DOC.exists():
-        print(f"[FAIL] 文档不存在：{DOC}")
-        return 1
-    text = DOC.read_text(encoding="utf-8")
-
+def registered_names():
     registered = set()
     if REGISTRY.exists():
         for line in REGISTRY.read_text(encoding="utf-8").splitlines():
             for m in re.finditer(r"`?(fig-[a-z0-9\-]+)\.png`?", line):
                 registered.add(m.group(1) + ".png")
+    return registered
+
+
+def check_repo() -> int:
+    """仓库自检（不依赖外部提交包）：登记表与 docs/stage3/diagrams 下的图件一一对应。"""
+    if not REGISTRY.exists():
+        print(f"[FAIL] 登记表不存在：{REGISTRY}")
+        return 1
+    registered = registered_names()
+    diagrams = ROOT / "docs" / "stage3" / "diagrams"
+    actual = {p.name for p in diagrams.glob("*.png")}
+    problems = []
+    for name in sorted(registered - actual):
+        problems.append(f"已登记但缺少图件：{name}")
+    for name in sorted(actual - registered):
+        problems.append(f"图件未在作图规范清单登记：{name}")
+    ok = 0
+    for name in sorted(registered & actual):
+        p = diagrams / name
+        with p.open("rb") as fh:
+            signature = fh.read(8)
+        if signature != b"\x89PNG\r\n\x1a\n" or p.stat().st_size == 0:
+            problems.append(f"不是有效的 PNG：{name}")
+            continue
+        ok += 1
+    print(f"登记图件 {len(registered)}，仓库图件 {len(actual)}，合规 {ok}，问题 {len(problems)}")
+    for p in problems:
+        print("  -", p)
+    if problems:
+        print("[FAIL] 仓库图件与作图规范登记表不一致")
+        return 1
+    print("[PASS] 仓库图件与作图规范登记表一一对应且均为有效 PNG")
+    return 0
+
+
+def main() -> int:
+    if "--repo" in sys.argv[1:]:
+        return check_repo()
+    if not DOC.exists():
+        print(f"[FAIL] 文档不存在：{DOC}")
+        return 1
+    text = DOC.read_text(encoding="utf-8")
+
+    registered = registered_names()
 
     total = ok = 0
     problems = []

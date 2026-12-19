@@ -38,7 +38,7 @@ final class CaptureTestSupport {
         this.spawnService = new SpawnService(clock, spawns, true);
         this.captureService = new CaptureService(clock, spawns, challenges, attempts, records,
                 catalog, catalog);
-        this.collectionService = new CollectionService(spawns, records, catalog);
+        this.collectionService = new CollectionService(spawns, records, catalog, clock);
     }
 
     /** 可推进的固定时钟：不 sleep，不依赖真实时间。 */

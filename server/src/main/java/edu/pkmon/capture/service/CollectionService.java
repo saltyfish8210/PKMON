@@ -14,6 +14,7 @@ import edu.pkmon.capture.repository.Repositories.CaptureRecordRepository;
 import edu.pkmon.capture.repository.Repositories.SpawnRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -33,12 +34,15 @@ public class CollectionService {
     private final SpawnRepository spawns;
     private final CaptureRecordRepository records;
     private final SpeciesCatalog species;
+    /** 周维度分桶的"当前时刻"来源；测试注入固定时钟，保证跨周边界可复现。 */
+    private final Clock clock;
 
     public CollectionService(SpawnRepository spawns, CaptureRecordRepository records,
-                             SpeciesCatalog species) {
+                             SpeciesCatalog species, Clock clock) {
         this.spawns = spawns;
         this.records = records;
         this.species = species;
+        this.clock = clock;
     }
 
     public CollectionSummaryResponse summary(String userId) {
@@ -143,7 +147,7 @@ public class CollectionService {
         } else {
             // "week" 维度：最近 8 周每周收录数（柱状图）
             int[] weekCounts = new int[8];
-            Instant now = Instant.now();
+            Instant now = clock.instant();
             long nowSec = now.getEpochSecond();
             long weekSec = 7L * 24 * 3600;
 

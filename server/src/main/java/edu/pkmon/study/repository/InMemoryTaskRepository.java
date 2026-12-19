@@ -40,13 +40,19 @@ public final class InMemoryTaskRepository implements TaskRepository {
         this(null);
     }
 
+    /**
+     * 校园区域种子，与数据库迁移保持同源：
+     * 中心坐标与进入半径逐条对齐 client/lib/core/geo/campus_points.dart（V6 + V10），
+     * 退出半径沿用「enter + 20」的滞后约定（见 V2 列注释）；library_entrance 的中心
+     * 已按 V8 修正为图书馆坐标（原 39.9042, 116.4074 为候选占位值）。
+     */
     private void seedCampusRegions() {
         regions.put("library", new Region("library", 39.991863, 116.309880, 80.0, 100.0, true, "GCJ02"));
-        regions.put("lake", new Region("lake", 39.994330, 116.308210, 80.0, 100.0, true, "GCJ02"));
-        regions.put("dorm", new Region("dorm", 40.003065, 116.305994, 80.0, 100.0, true, "GCJ02"));
-        regions.put("east_gate", new Region("east_gate", 39.992062, 116.315830, 80.0, 100.0, true, "GCJ02"));
-        regions.put("boya_tower", new Region("boya_tower", 39.993917, 116.311881, 80.0, 100.0, true, "GCJ02"));
-        regions.put("library_entrance", new Region("library_entrance", 39.9042, 116.4074, 80.0, 100.0, true, "GCJ02"));
+        regions.put("lake", new Region("lake", 39.994330, 116.308210, 120.0, 140.0, true, "GCJ02"));
+        regions.put("dorm", new Region("dorm", 40.003065, 116.305994, 150.0, 170.0, true, "GCJ02"));
+        regions.put("east_gate", new Region("east_gate", 39.992062, 116.315830, 60.0, 80.0, true, "GCJ02"));
+        regions.put("boya_tower", new Region("boya_tower", 39.993917, 116.311881, 60.0, 80.0, true, "GCJ02"));
+        regions.put("library_entrance", new Region("library_entrance", 39.991863, 116.309880, 80.0, 100.0, true, "GCJ02"));
     }
 
     /**

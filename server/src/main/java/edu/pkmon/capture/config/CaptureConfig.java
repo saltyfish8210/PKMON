@@ -170,8 +170,9 @@ public class CaptureConfig {
     @ConditionalOnMissingBean
     public CollectionService collectionService(SpawnRepository spawnRepository,
                                                CaptureRecordRepository captureRecordRepository,
-                                               FixtureCatalog fixtureCatalog) {
-        return new CollectionService(spawnRepository, captureRecordRepository, fixtureCatalog);
+                                               FixtureCatalog fixtureCatalog,
+                                               Clock clock) {
+        return new CollectionService(spawnRepository, captureRecordRepository, fixtureCatalog, clock);
     }
 
     @Bean
