@@ -188,9 +188,11 @@ class _TrackReplayViewState extends State<_TrackReplayView> {
       LatLng(point.latitude, point.longitude);
 
   /// 有效段实线、无效段浅色虚线（手册 4-2 第 1 步）。
+  ///
+  /// 只画到当前时间轴位置为止：拖动时间轴（或播放）时线逐渐增长。
   List<Polyline> _buildPolylines() {
     return <Polyline>[
-      for (final segment in buildTrackSegments(_points))
+      for (final segment in visibleTrackSegments(_points, _index))
         Polyline(
           points: <LatLng>[_latLng(segment.from), _latLng(segment.to)],
           strokeWidth: segment.valid ? 4 : 3,

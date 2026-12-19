@@ -20,6 +20,16 @@ List<TrackSegment> buildTrackSegments(List<TrackPoint> points) {
   ];
 }
 
+/// 拖动时间轴时地图上可见的轨迹段：只保留到当前点为止（线随拖动增长）。
+///
+/// [index] 是当前选中的点索引；首帧 index=0 时还没有线段，拖到最后一个
+/// 点（或播放到末尾）时返回完整轨迹。越界索引会被夹到合法范围。
+List<TrackSegment> visibleTrackSegments(List<TrackPoint> points, int index) {
+  if (points.isEmpty) return const <TrackSegment>[];
+  final last = index.clamp(0, points.length - 1);
+  return buildTrackSegments(points.sublist(0, last + 1));
+}
+
 /// 暂停次数：进入 `PAUSED` 的次数；连续多个 PAUSED 只算一次。
 int trackPauseCount(List<TrackPoint> points) {
   var count = 0;

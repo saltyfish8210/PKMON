@@ -1,0 +1,10 @@
+{
+  "taskId": "7b3ba1e0-614a-4d49-9724-143333ccb35a",
+  "points": 9,
+  "valid": 8,
+  "invalid": 1,
+  "effectiveSeconds": 7,
+  "requiredSeconds": 60,
+  "pauseReason": null,
+  "pauseGroups": 0
+}

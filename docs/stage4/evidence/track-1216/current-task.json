@@ -1,0 +1,13 @@
+{
+  "task": {
+    "taskId": "7b3ba1e0-614a-4d49-9724-143333ccb35a",
+    "regionId": "library_entrance",
+    "status": "DWELLING",
+    "pauseReason": null,
+    "effectiveSeconds": 7,
+    "requiredSeconds": 60,
+    "spawnId": null,
+    "serverTime": "2026-12-16T16:31:06.578467500Z",
+    "locationSource": "SIMULATED"
+  }
+}
